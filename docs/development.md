@@ -13,3 +13,11 @@ Node 24와 저장소에 지정된 pnpm을 사용합니다.
 PR/코드 배포와 매주 예약 점검에서 전체 테스트·빌드를 실행합니다. 콘텐츠 게시만 하는 15분 예약 실행은 같은 코드의 전체 테스트를 매번 반복하지 않습니다. 본문·표지가 바뀌지 않으면 기존처럼 이미지 배포를 생략합니다.
 
 운영 시크릿·원문 덤프·회원 개인정보·백업 파일을 커밋하지 않습니다. 백업 코드는 자동으로 Apps Script에 배포되지 않으므로 운영 스크립트 반영과 실행 검증을 별도로 기록합니다.
+
+## 관리자 화면 배포 (GitHub Actions)
+
+`main`에 병합되면 `.github/workflows/admin-deploy.yml`이 `admin.pnusmp.com`을 배포합니다. 문서·테스트만 바뀐 경우는 제외하며, Actions 화면에서 수동 실행도 가능합니다.
+
+- DB 번호와 Drive 계정·폴더 설정은 저장소에 두지 않습니다. 배포 직전에 `scripts/admin-cloud-target-from-deployed.mjs`가 현재 운영 중인 Worker 설정을 읽어 그대로 이어받습니다. 값을 읽지 못하면 배포를 중단합니다.
+- Drive 계정이나 폴더를 바꿔야 할 때만 기존 방식대로 로컬에서 `.smp-tools/admin-cloud-target.json`을 만들고 `pnpm deploy:admin:cloud`를 실행합니다.
+- 자동 배포를 멈추려면 GitHub Actions 화면에서 이 워크플로를 비활성화합니다.
