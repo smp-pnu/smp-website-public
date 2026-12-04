@@ -21,6 +21,8 @@
 .ui-inline-loading { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-size: inherit; vertical-align: middle; }
 .ui-spinner { display: inline-block; flex: 0 0 auto; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-spin .8s linear infinite; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
+.ui-spinner.ui-spinner { flex: 0 0 auto; width: 16px; min-width: 16px; max-width: 16px; height: 16px; }
+.ui-inline-loading.ui-inline-loading { flex: 0 1 auto; min-width: 0; }
 .ui-loading { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); color: var(--muted); font-size: 14px; }
 .ui-skeletons { display: grid; gap: 24px; margin-top: 24px; }
 .ui-skeleton-row { display: grid; grid-template-columns: minmax(80px, 2fr) 1fr 60px; gap: 24px; }
@@ -35,7 +37,7 @@
 @media (max-width: 700px) { .ui-select { min-height: var(--control-height); font-size: 16px; } .ui-select-item { min-height: var(--control-height); font-size: 14px; } }
 
 .admin-starting { max-width: 700px; margin: 10vh auto; padding: 24px; }
-.upload-pending header button, .upload-storage-status button, .cms-upload .page-heading > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.upload-pending header button, .upload-storage-status button, .page-heading > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .notice-block header .ui-select { width: auto; min-width: 150px; }
 .bulk-toolbar .ui-select { width: 150px; }
 .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 24px; text-align: center; color: var(--muted); }

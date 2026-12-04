@@ -50,6 +50,14 @@ a {
 button svg,
 a svg {
   flex-shrink: 0;
+  vertical-align: middle;
+}
+/* Icon + label buttons: icon centred on the text line with one gap. Feature rules override. */
+button:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 h1,
 h2,
