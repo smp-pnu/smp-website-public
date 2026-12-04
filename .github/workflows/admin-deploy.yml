@@ -1,0 +1,43 @@
+name: Deploy admin console
+# Deploys admin.pnusmp.com from main, so the admin no longer depends on one computer's
+# local target file and Cloudflare login. Settings are carried over from the running Worker.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'tests/**'
+permissions:
+  contents: read
+concurrency:
+  group: smp-admin-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'smp-pnu/smp-website-public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: free-production
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.3.4 --ignore-scripts
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm test
+      - name: Carry over the deployed database and Drive settings
+        run: node scripts/admin-cloud-target-from-deployed.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - run: pnpm build:admin:cloud
+      - run: pnpm deploy:admin:cloud
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
