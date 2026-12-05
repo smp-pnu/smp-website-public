@@ -1,4 +1,4 @@
-import { emptyFields, limits, type Fields, type Evidence, type DraftCommand } from "../admin-lab/model"
+import { emptyFields, limits, reportCategories, type Fields, type Evidence, type DraftCommand } from "../admin-lab/model"
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message) } }
 export const bad = (message = "요청 형식을 확인해 주세요."): never => { throw new HttpError(400, message) }
 export function object(value: unknown): Record<string, unknown> {
@@ -15,7 +15,7 @@ export function fields(value: unknown): Fields {
     if (key === "notRated") { if (typeof source[key] !== "boolean") bad(); result[key] = source[key] as boolean }
     else { (result as unknown as Record<string, unknown>)[key] = text(source[key], key === "title" ? 200 : 100) }
   }
-  if (!["기업분석", "산업분석"].includes(result.reportType)) bad()
+  if (!reportCategories.includes(result.reportType)) bad()
   if (result.notRated) { result.targetPrice = ""; result.upside = "" }
   return result
 }

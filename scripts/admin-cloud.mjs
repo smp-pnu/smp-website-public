@@ -37,7 +37,9 @@ if (mode === 'build') {
   const entry = await readFile(path.join(scriptDirectory, scripts[0]))
   // The local rich-text editor adds ~153 kB gzip to the admin only. Keep one bounded
   // entry so tabs opened before a deploy never request a deleted lazy editor chunk.
-  if (entry.length > 1_520_000 || gzipSync(entry).length > 480_000) throw Error('The isolated admin entry exceeds its single-bundle size budget')
+  // The cap is there to catch an accidentally bundled heavy dependency, so it stays close to
+  // the real size: 1,522 kB / 478 kB gzip once the accolade and registration screens grew.
+  if (entry.length > 1_560_000 || gzipSync(entry).length > 490_000) throw Error('The isolated admin entry exceeds its single-bundle size budget')
   const config = {
     name, account_id: account, main: '../../admin-cloud/worker.ts', compatibility_date: '2026-10-01', compatibility_flags: ['nodejs_compat'],
     workers_dev: false, preview_urls: false, routes,

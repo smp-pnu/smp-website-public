@@ -1,5 +1,5 @@
 import type { Fields } from "../admin-lab/model"
-import { emptyFields, reviewErrors } from "../admin-lab/model"
+import { emptyFields, reportCategories, reviewErrors } from "../admin-lab/model"
 import type { ContentItem } from "../lib/content-model"
 
 export const publicationLimits = { reports: 500, perRun: 2, perDay: 10, attempts: 3, retryMs: 15 * 60_000, leaseMs: 10 * 60_000, pdfBytes: 32 * 1024 * 1024, pages: 120, assetBytes: 256 * 1024 * 1024, assetFiles: 2000 } as const
@@ -23,7 +23,7 @@ export function validReport(r: ApprovedReport) {
       const value = r.fields[key as keyof Fields]
       return typeof example === "boolean" ? typeof value === "boolean" : typeof value === "string" && value.length <= 500
     })
-    && ["기업분석", "산업분석"].includes(r.fields.reportType) && reviewErrors(r.fields).length === 0
+    && reportCategories.includes(r.fields.reportType) && reviewErrors(r.fields).length === 0
 }
 export function publicReport(r: ApprovedReport, rank: number): ContentItem {
   if (!validReport(r)) throw Error("Invalid approved report")
@@ -32,7 +32,8 @@ export function publicReport(r: ApprovedReport, rank: number): ContentItem {
     id: r.id, kind: "research", title: f.title, date: f.date, editedAt: r.approvedAt,
     summary: f.notRated ? "Not Rated" : [f.targetYear && `목표년도 ${f.targetYear}`, `목표주가 ${f.targetPrice}`, f.upside && `상승여력 ${f.upside}`].filter(Boolean).join(" · "),
     company: f.company, ticker: f.ticker, industry: f.industry, semester: f.semester, semesterOrder: rank,
-    author: f.author, reportType: f.reportType, category: f.reportType, categoryColor: "default", pinned: false,
+    // The category is what visitors filter by. An activity such as 부증련 still holds a company report.
+    author: f.author, reportType: f.reportType === "산업분석" ? "산업분석" : "기업분석", category: f.reportType, categoryColor: "default", pinned: false,
     attachments: [], externalUrl: null, managedPdf: { name: r.filename, identity: r.identity },
   }
 }
