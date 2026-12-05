@@ -2,6 +2,7 @@ import { build } from "esbuild"
 import { cp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises"
 import { spawnSync } from "node:child_process"
 import path from "node:path"
+import { existsSync } from "node:fs"
 import { stageReaderAssets } from "./stage-reader-assets.mjs"
 import { stageReportShares } from './stage-report-shares.mjs'
 const readerLimits = JSON.parse(await readFile(new URL("../free/reader-storage-limits.json",import.meta.url),"utf8"))
@@ -25,7 +26,9 @@ run("scripts/prerender-free.mjs",fixture?["--fixture"]:[])
 const policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 await writeFile(path.join(client,"_headers"), `/*\n  Content-Security-Policy: ${policy}\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\n  Strict-Transport-Security: max-age=31536000\n${fixture ? "  X-Robots-Tag: noindex, nofollow, noarchive\n" : ""}/api/health\n  Content-Type: application/json; charset=utf-8\n  Cache-Control: public, max-age=300\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/report-covers/*\n  Cache-Control: public, max-age=31536000, immutable\n/report-shares/*\n  Cache-Control: public, max-age=31536000, immutable\n/share/*\n  Cache-Control: public, max-age=31536000, immutable\n/pdfjs/*\n  Cache-Control: public, max-age=31536000, immutable\n`)
 await build({ entryPoints: ["free/server/worker.ts"], outfile: "dist/free/worker.js", bundle: true, platform: "neutral", target: "es2022", format: "esm", minify: true,
-  external: ["node:*"], define: { __SMP_FIXTURE__: String(fixture) }, alias: fixture ? { "@/lib/upstream-fetch": path.join(root,"tests/cloudflare/fixture.ts") } : {},
+  external: ["node:*"], define: { __SMP_FIXTURE__: String(fixture) },
+  // Search falls back to this copy only until the publisher records its own.
+  alias: { "@/data/awards.json": path.join(root, !fixture && existsSync(path.join(root,".smp-cache/awards.json")) ? ".smp-cache/awards.json" : "data/awards.json"), ...(fixture ? { "@/lib/upstream-fetch": path.join(root,"tests/cloudflare/fixture.ts") } : {}) },
   plugins: [{ name: "server-marker", setup(api) { api.onResolve({ filter: /^server-only$/ }, () => ({ path: "empty", namespace: "marker" })); api.onLoad({ filter: /.*/, namespace: "marker" }, () => ({ contents: "export {}" })) } }],
 })
 if (!fixture && (!process.env.SMP_FREE_DATABASE_ID || process.env.SMP_FREE_DATABASE_ID === "16cf8db5-1f95-48f3-af68-b32cfa7f7908")) throw new Error("A separate production D1 database is required")

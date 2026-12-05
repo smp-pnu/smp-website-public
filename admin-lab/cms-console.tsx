@@ -6,6 +6,7 @@ import { useAdminHistory } from "./use-admin-history";
 import { EntryEditor } from "./cms/entry-editor";
 import { EntryList } from "./cms/entry-list";
 import { RecruitmentEditor } from "./cms/recruitment-editor";
+import { AwardsEditor } from "./cms/awards-editor";
 import { request } from "./cms/api";
 import { useEntryList } from "./cms/use-entry-list";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -304,6 +305,7 @@ export function CmsConsole({
       onNotices={() => void go("notice")}
       onMembers={() => void go("members")}
       onRecruitment={() => void go("recruitment")}
+      onAwards={() => void go("awards")}
       onUpload={() => void openUpload()}
       onStorage={() => void go("storage")}
       onSecurity={security ? () => void go("security") : undefined}
@@ -385,6 +387,12 @@ export function CmsConsole({
         />
       ) : section === "recruitment" ? (
         <RecruitmentEditor
+          active={active}
+          onBusy={setChildBusy}
+          onDirty={setChildDirty}
+        />
+      ) : section === "awards" ? (
+        <AwardsEditor
           active={active}
           onBusy={setChildBusy}
           onDirty={setChildDirty}

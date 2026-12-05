@@ -12,6 +12,8 @@ import {
   type Recruitment,
 } from "../lib/recruitment";
 import type { NotionPage } from "../lib/content-model";
+import { parseAwards, type Awards } from "../lib/awards-model";
+import defaultAwards from "../data/awards.json";
 import { CmsStore } from "./store";
 import { existingRoster, importGeneration, importMembers } from "./member-import";
 import { memberCohorts } from "./member-cohorts";
@@ -157,6 +159,44 @@ export async function cmsApi(
         .bind(JSON.stringify(value))
         .run();
       return json(value);
+    }
+  }
+  if (path === "/api/cms/awards") {
+    const state = async (awards: Awards) => {
+      const deployed = await db
+        .prepare("SELECT value FROM free_admin_config WHERE name='awards_deployed'")
+        .first<{ value: string }>();
+      // Without a recorded deployment the bundled list is what visitors see.
+      const live = deployed?.value ?? JSON.stringify(parseAwards(defaultAwards));
+      return { awards, pending: JSON.stringify(awards) !== live };
+    };
+    if (method === "GET") {
+      const row = await db
+        .prepare("SELECT value FROM free_admin_config WHERE name='awards_validated'")
+        .first<{ value: string }>();
+      let awards = parseAwards(defaultAwards);
+      try {
+        if (row) awards = parseAwards(JSON.parse(row.value));
+      } catch {
+        // A damaged saved copy is replaced by the next valid save.
+      }
+      return json(await state(awards));
+    }
+    if (method === "PUT") {
+      const body = await readJson();
+      let awards: Awards;
+      try {
+        awards = parseAwards(body);
+      } catch (e) {
+        throw new HttpError(400, (e as Error).message);
+      }
+      await db
+        .prepare(
+          "INSERT INTO free_admin_config(name,value) VALUES('awards_validated',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+        )
+        .bind(JSON.stringify(awards))
+        .run();
+      return json(await state(awards));
     }
   }
   if (path === "/api/cms/import-upload" && method === "POST") {

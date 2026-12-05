@@ -13,7 +13,7 @@ export async function requestPublisher(env: Env) {
     const claimed = await env.CMS_DB.prepare(`INSERT INTO free_controls(name,until_at)
       SELECT 'publisher-dispatch',? WHERE
         (EXISTS(SELECT 1 FROM ${env.CMS_ADMIN_MODE?"cms_jobs":"free_jobs"} WHERE attempts<${env.CMS_ADMIN_MODE?3:5} AND next_at<=? AND lease_until<=?)
-          OR ${env.CMS_ADMIN_MODE?"EXISTS(SELECT 1 FROM free_admin_config WHERE name='recruitment_validated' AND value<>COALESCE((SELECT value FROM free_admin_config WHERE name='recruitment_deployed'),''))":"EXISTS(SELECT 1 FROM free_controls WHERE name LIKE 'publish-at:%' AND until_at<=?)"})
+          OR ${env.CMS_ADMIN_MODE?"EXISTS(SELECT 1 FROM free_admin_config v WHERE v.name IN ('recruitment_validated','awards_validated') AND v.value<>COALESCE((SELECT d.value FROM free_admin_config d WHERE d.name=replace(v.name,'_validated','_deployed')),''))":"EXISTS(SELECT 1 FROM free_controls WHERE name LIKE 'publish-at:%' AND until_at<=?)"})
         AND NOT EXISTS(SELECT 1 FROM free_controls WHERE name='publisher' AND until_at>?)
       ON CONFLICT(name) DO UPDATE SET until_at=excluded.until_at
         WHERE free_controls.until_at<=? RETURNING until_at`)

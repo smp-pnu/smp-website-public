@@ -138,8 +138,16 @@ try {
   assert.equal(changed.draft.item.roles[0],'부회장')
   const recruitment=await data('/api/cms/recruitment')
   assert.equal((await data('/api/cms/recruitment','PUT',{...recruitment,period:'2027년 1~2월'})).period,'2027년 1~2월')
+  const awards=await data('/api/cms/awards')
+  assert.equal(awards.pending,false);assert.ok(awards.awards.groups.length>0)
+  const nextAwards={groups:[...awards.awards.groups,{year:'2027',awards:[{title:' 새 대회 ',result:'대상'}]}]}
+  const savedAwards=await data('/api/cms/awards','PUT',nextAwards)
+  assert.equal(savedAwards.pending,true);assert.deepEqual(savedAwards.awards.groups[0],{year:'2027',awards:[{title:'새 대회',result:'대상'}]},'years are saved newest first')
+  assert.deepEqual((await data('/api/cms/awards')).awards,savedAwards.awards)
+  const rejected=await mf.dispatchFetch(origin+'/api/cms/awards',{method:'PUT',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1',Cookie:jar.read(),'X-CSRF-Token':csrf,'Content-Type':'application/json'},body:JSON.stringify({groups:[{year:'2027',awards:[{title:'링크',result:'대상',source:'http://example.com'}]}]})})
+  assert.equal(rejected.status,400);assert.match((await rejected.json()).error,/https:\/\//)
   assert.equal((await mf.dispatchFetch(origin+'/api/cms/upload-links')).status,401)
-  console.log('PASS: authenticated upload-to-CMS handoff, duplicate retry, edit, publish queue, trash/restore, private source preservation, notice order/CRUD, cohort and recruitment APIs')
+  console.log('PASS: authenticated upload-to-CMS handoff, duplicate retry, edit, publish queue, trash/restore, private source preservation, notice order/CRUD, cohort, recruitment and accolades APIs')
 
   if(process.env.SMP_WORKFLOW_BROWSER!=='1')await checkDriveReplacement({db,cms,call,data,google,draft,cover,fields,exported,approved,pdf})
 

@@ -3,7 +3,7 @@ import { memberSearchEntries, toMember } from "../../lib/member-model"
 import { industrySector } from "../../lib/wics"
 import { source } from "./notion"
 import type { Env } from "./types"
-import { staticEntries } from "../../lib/site-search-static"
+import { labelStaticEntries, staticEntries } from "../../lib/site-search-static"
 import { isNotionFileUrl } from "../../lib/pdf-source"
 export const notionSourceSql="NOT EXISTS(SELECT 1 FROM free_controls WHERE name='cms-source-admin' AND until_at=1)"
 type Kind = ContentKind | "members"
@@ -30,9 +30,15 @@ export function documentStatements(env:Env,kinds:readonly Kind[]=["research","no
       SELECT ?, '{"state":"ready","items":'||json_group_array(json(CASE WHEN cover IS NULL THEN compact ELSE json_set(compact,'$.cover',json_object('url',json_extract(cover,'$.url'))) END))||'}', ? FROM (SELECT json_set(json_remove(item,'$.investmentPoints'),'$.summary',substr(COALESCE(json_extract(item,'$.summary'),''),1,320),'$.externalUrl',NULL,'$.attachments',json(COALESCE((SELECT json_group_array(json_object('name',value->>'$.name','url','')) FROM json_each(item,'$.attachments')),'[]'))) AS compact,cover FROM free_content WHERE kind=?) WHERE true
       ON CONFLICT(name) DO UPDATE SET body=excluded.body,version=free_documents.version+1 WHERE free_documents.body<>excluded.body`).bind(kind,Date.now(),kind)),
     env.CMS_DB.prepare(`INSERT INTO free_documents(name,body,version) SELECT 'search','{"partial":false,"entries":'||json_group_array(json(entry))||'}', ? FROM
-      (SELECT search_entry AS entry FROM free_content UNION ALL SELECT value FROM json_each(?)) WHERE true
-      ON CONFLICT(name) DO UPDATE SET body=excluded.body,version=free_documents.version+1 WHERE free_documents.body<>excluded.body`).bind(Date.now(),JSON.stringify(staticEntries.map(item=>({...item,label:item.href.startsWith('/achievements#')?'수상':'페이지'})))),
+      (SELECT search_entry AS entry FROM free_content UNION ALL SELECT value FROM json_each(COALESCE((SELECT body FROM free_documents WHERE name='search-static'),?))) WHERE true
+      ON CONFLICT(name) DO UPDATE SET body=excluded.body,version=free_documents.version+1 WHERE free_documents.body<>excluded.body`).bind(Date.now(),JSON.stringify(labelStaticEntries(staticEntries))),
   ]
+}
+// The publisher records the page/award entries it deployed. Every Worker then
+// rebuilds search from that copy, so an older bundle cannot restore stale awards.
+export function staticSearchStatement(env:Env,entries:Parameters<typeof labelStaticEntries>[0]) {
+  return env.CMS_DB.prepare(`INSERT INTO free_documents(name,body,version) VALUES('search-static',?,?)
+    ON CONFLICT(name) DO UPDATE SET body=excluded.body,version=free_documents.version+1 WHERE free_documents.body<>excluded.body`).bind(JSON.stringify(labelStaticEntries(entries)),Date.now())
 }
 export async function enqueue(env: Env,id: string,revision: string) {
   await env.CMS_DB.prepare(`INSERT INTO free_jobs(id,revision,next_at) SELECT ?,?,? WHERE ${notionSourceSql}

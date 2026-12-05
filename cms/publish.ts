@@ -9,6 +9,10 @@ import type { Payload } from "./model";
 import { CmsStore } from "./store";
 import { prepareCover } from "../free/jobs/prepare";
 import { prepareRecruitment } from "../free/jobs/recruitment";
+import { prepareAwards } from "../free/jobs/awards";
+import { documentStatements, staticSearchStatement } from "../free/server/catalog";
+import { awardSearchEntries } from "../lib/awards-model";
+import { pageEntries } from "../lib/site-search-static";
 import { prepareReaderAssets } from "../free/jobs/reader-assets";
 import { prepareReportShares } from "../free/jobs/report-shares";
 import { publicationAssets } from "../free/jobs/publication-assets";
@@ -104,7 +108,11 @@ export async function publishCms(
   deploy = true,
 ) {
   const recruitment = await prepareRecruitment(env),
-    force = process.env.SMP_FORCE_BUILD === "1" || recruitment.changed,
+    awards = await prepareAwards(env),
+    force =
+      process.env.SMP_FORCE_BUILD === "1" ||
+      recruitment.changed ||
+      awards.changed,
     complete: { job: Job; p: Payload }[] = [],
     store = new CmsStore(env.CMS_DB);
   for (let n = 0; n < 2 && Date.now() < deadline - 120000; n++) {
@@ -253,6 +261,15 @@ export async function publishCms(
     "recruitment_deployed",
     recruitment.fingerprint,
   );
+  // Search links must match the accolades page that was just deployed.
+  await env.CMS_DB.batch([
+    staticSearchStatement(env, [
+      ...pageEntries,
+      ...awardSearchEntries(awards.config),
+    ]),
+    ...documentStatements(env, []),
+  ]);
+  await setAdminConfig(env.CMS_DB, "awards_deployed", awards.fingerprint);
   if (process.env.GITHUB_OUTPUT)
     await writeFile(process.env.GITHUB_OUTPUT, "assets_changed=true\n", {
       flag: "a",

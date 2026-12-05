@@ -5,6 +5,7 @@ export const adminSections = [
   "notice",
   "members",
   "recruitment",
+  "awards",
   "upload",
   "security",
   "storage",

@@ -138,3 +138,17 @@ test("admin recruitment changes dispatch without PDF jobs; terminal CMS failures
   assert.equal(await requestPublisher(env),'idle')
  }finally{sqlite.close()}
 })
+
+test("saved accolades dispatch once and settle after the publisher records the deployment",async t=>{
+ const {sqlite,env}=setup();t.mock.method(Date,"now",()=>START+3*86400000);env.CMS_ADMIN_MODE=true
+ sqlite.exec(readFileSync(new URL('../cms/schema.sql',import.meta.url),'utf8'))
+ sqlite.exec("CREATE TABLE free_admin_config(name TEXT PRIMARY KEY,value TEXT NOT NULL)")
+ try {
+  sqlite.exec("INSERT INTO free_admin_config VALUES('awards_validated','{\"groups\":[]}')")
+  assert.equal(await requestPublisher(env),'requested')
+  sqlite.exec("DELETE FROM free_controls; INSERT INTO free_admin_config VALUES('awards_deployed','{\"groups\":[]}')")
+  assert.equal(await requestPublisher(env),'idle')
+  sqlite.exec("UPDATE free_admin_config SET value='{\"groups\":[1]}' WHERE name='awards_validated'")
+  assert.equal(await requestPublisher(env),'requested')
+ }finally{sqlite.close()}
+})

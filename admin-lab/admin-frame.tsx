@@ -8,6 +8,7 @@ import {
   HardDrive,
   Users,
   Calendar,
+  Trophy,
   Upload,
   LayoutDashboard,
   Menu,
@@ -28,6 +29,7 @@ type Props = {
     | "storage"
     | "members"
     | "recruitment"
+    | "awards"
     | "dashboard"
     | "upload";
   onDashboard?: () => void;
@@ -35,6 +37,7 @@ type Props = {
   cmsActive?: boolean;
   onMembers?: () => void;
   onRecruitment?: () => void;
+  onAwards?: () => void;
   onUpload?: () => void;
   onReports?: () => void;
   onNotices?: () => void;
@@ -55,6 +58,7 @@ export function AdminFrame({
   cmsActive,
   onMembers,
   onRecruitment,
+  onAwards,
   onUpload,
   onDashboard,
   onReports,
@@ -148,6 +152,17 @@ export function AdminFrame({
             >
               <Calendar size={17} />
               모집 안내
+            </button>
+          )}
+          {onAwards && (
+            <button
+              className={active === "awards" ? "active" : ""}
+              aria-current={active === "awards" ? "page" : undefined}
+              onClick={onAwards}
+              disabled={busy}
+            >
+              <Trophy size={17} />
+              수상 실적
             </button>
           )}
           {onUpload && (
