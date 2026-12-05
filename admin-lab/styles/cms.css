@@ -515,6 +515,9 @@
 .upload-pending h2 {
   font-size: 16px;
 }
+.upload-pending h2:focus {
+  outline: none;
+}
 .upload-pending h2 small {
   font-weight: 400;
   color: #667085;
@@ -531,8 +534,9 @@
   padding: 16px 0;
   border-bottom: 1px solid #e4e7ec;
 }
+/* The basis keeps the title readable: row actions wrap below it on narrow screens. */
 .upload-pending li div {
-  flex: 1;
+  flex: 1 1 240px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -540,6 +544,28 @@
   display: block;
   color: #667085;
   margin-top: 6px;
+}
+/* Row actions stay together, so they wrap below the title as one group. */
+.upload-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+/* A row that just changed lists is marked briefly so the user sees where it went. */
+.upload-pending li.is-moved {
+  animation: upload-moved 2.4s ease-out;
+}
+@keyframes upload-moved {
+  from,
+  40% {
+    background: #fff6dc;
+    box-shadow: -12px 0 0 #fff6dc, 12px 0 0 #fff6dc;
+  }
+  to {
+    background: transparent;
+    box-shadow: -12px 0 0 transparent, 12px 0 0 transparent;
+  }
 }
 
 .cms-filters > button {
