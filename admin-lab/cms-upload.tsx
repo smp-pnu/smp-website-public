@@ -1,12 +1,15 @@
 import { Spinner, InlineLoading, LoadingState } from "./ui/loading";
 import {useCallback,useEffect,useRef,useState} from 'react'
-import {ArrowLeft,FileText,RefreshCw,Upload,X} from 'lucide-react'
+import {ArrowLeft,FileText,RefreshCw,RotateCcw,Trash2,Upload,X} from 'lucide-react'
 import {api} from './server-storage'
 import {useLab} from './use-lab'
 import {DraftEditor} from './editor'
 import {useConfirmation} from './confirm'
+import {cloudMode,storageLabel} from './mode'
 import {linkedUpload,pendingUploads,type UploadLink} from './upload-workflow'
 import type {Draft} from './model'
+
+const day=(iso:string)=>new Date(iso).toLocaleDateString('ko-KR',{month:'long',day:'numeric'})
 
 type Props = {
   target?:string; targetTitle?:string; onBack:()=>void; onStorage:()=>void
@@ -18,8 +21,8 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
   const [links,setLinks]=useState<UploadLink[]>([]),[connected,setConnected]=useState(false)
   const [checking,setChecking]=useState(true),[error,setError]=useState(''),[dirty,setDirty]=useState(false)
   const [working,setWorking]=useState(false),[editorBusy,setEditorBusy]=useState(false),[tick,setTick]=useState(0)
-  const [over,setOver]=useState(false)
-  const input=useRef<HTMLInputElement>(null),operation=useRef(false),reviewStart=useRef<HTMLDivElement>(null)
+  const [over,setOver]=useState(false),[moved,setMoved]=useState({id:'',step:0}),[trashOpen,setTrashOpen]=useState(false)
+  const input=useRef<HTMLInputElement>(null),operation=useRef(false),reviewStart=useRef<HTMLDivElement>(null),movedRow=useRef<HTMLLIElement>(null),listTitle=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{
     let live=true;setChecking(true);setError('')
     void Promise.all([api('/storage/status').then(r=>r.json()),api('/cms/upload-links').then(r=>r.json())])
@@ -51,6 +54,24 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
       await onImport(draft.id)
     }catch(e){setError((e as Error).message)}finally{operation.current=false;setWorking(false)}
   }
+  // List actions reuse the editor's two steps: cancel moves a file to the trash (restorable), and only the trash can delete for good.
+  const act=async(run:()=>Promise<void>)=>{
+    if(operation.current||busy||checking)return
+    operation.current=true;setWorking(true);setError('')
+    try{await run()}catch(e){setError((e as Error).message)}finally{operation.current=false;setWorking(false)}
+  }
+  const discard=(draft:Draft)=>act(async()=>{await lab.trash(draft,true);setTrashOpen(true);setMoved(m=>({id:draft.id,step:m.step+1}))})
+  const restore=(draft:Draft)=>act(async()=>{await lab.trash(draft,false);setMoved(m=>({id:draft.id,step:m.step+1}))})
+  const erase=async(draft:Draft)=>{
+    if(busy||checking)return
+    const name=draft.fields.title||draft.filename
+    if(await confirm(cloudMode?`‘${name}’ 초안을 영구 삭제합니다. 복원할 수 없으며, 파일은 30일 보류 후 다른 참조가 없을 때 정리합니다.`:`${storageLabel}에서 ‘${name}’ PDF와 초안을 영구 삭제합니다. 복원할 수 없습니다.`,{title:'영구 삭제할까요?',acceptLabel:'영구 삭제',cancelLabel:'취소'}))
+      await act(async()=>{await lab.remove(draft);listTitle.current?.focus({preventScroll:true})})
+  }
+  useEffect(()=>{
+    if(moved.id){movedRow.current?.focus({preventScroll:true});movedRow.current?.scrollIntoView({block:'nearest'})}
+  },[moved])
+  const row=(draft:Draft)=>draft.id===moved.id?{ref:movedRow,tabIndex:-1,className:'is-moved'}:{}
   const changeDirty=useCallback((value:boolean)=>setDirty(value),[])
   return <>
     <header className="page-heading"><div><h1>{target?'PDF 교체':'리포트 등록'}</h1><p>{target?`‘${targetTitle||'선택한 리포트'}’의 새 PDF를 선택합니다. 기존 제목·분류·순서는 유지합니다.`:'PDF에서 정보를 추출해 초안을 만듭니다. 마지막 ‘게시’ 전에는 공개되지 않습니다.'}</p></div><button disabled={busy} onClick={onBack}><ArrowLeft size={16}/>{target?'리포트 편집으로':'리포트 목록으로'}</button></header>
@@ -81,10 +102,10 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
         <button className="primary" disabled={busy||checking||!connected||!!error} onClick={()=>input.current?.click()}>PDF 파일 선택</button>
         <p className="field-help">파일당 32MB · {target?'한 번에 1개':'한 번에 최대 5개'} · 새 원본 하루 10개</p>
       </section>
-      {!target&&<section className="upload-pending"><header><h2>등록을 마치지 않은 PDF <small>{lab.loading?<InlineLoading>확인 중</InlineLoading>:`${pending.length}개`}</small></h2><button disabled={busy} onClick={()=>{void lab.refresh().catch(e=>setError(e.message));setTick(n=>n+1)}}><RefreshCw size={15}/>새로고침</button></header>
+      {!target&&<section className="upload-pending"><header><h2 ref={listTitle} tabIndex={-1}>등록을 마치지 않은 PDF <small>{lab.loading?<InlineLoading>확인 중</InlineLoading>:`${pending.length}개`}</small></h2><button disabled={busy} onClick={()=>{void lab.refresh().catch(e=>setError(e.message));setTick(n=>n+1)}}><RefreshCw size={15}/>새로고침</button></header>
         <p className="field-help">업로드 후 검토를 마치지 않은 파일만 표시합니다. 기존 리포트 전체는 ‘리포트’ 메뉴에서 관리합니다.</p>
-        {lab.loading?<LoadingState label="등록 대기 PDF를 확인하는 중…" rows={2}/>:pending.length? <ul>{pending.map(d=><li key={d.id}><FileText size={17}/><div><strong>{d.fields.title||d.filename}</strong><small>{d.filename} · {d.pages}쪽</small></div><button disabled={busy||checking} onClick={()=>void choose(d.id)}>검토 계속하기</button></li>)}</ul>:<p className="empty-state">등록 대기 중인 PDF가 없습니다.</p>}
-        {discarded.length>0&&<details><summary>등록을 취소한 PDF · {discarded.length}개</summary><p className="field-help">리포트 초안으로 옮기기 전에 휴지통에 넣은 파일입니다. 파일을 열어 복원할 수 있습니다.</p><ul>{discarded.map(d=><li key={d.id}><span>{d.fields.title||d.filename}</span><button disabled={busy||checking} onClick={()=>void choose(d.id)}>휴지통 파일 열기</button></li>)}</ul></details>}
+        {lab.loading?<LoadingState label="등록 대기 PDF를 확인하는 중…" rows={2}/>:pending.length? <ul>{pending.map(d=><li key={d.id} {...row(d)}><FileText size={17}/><div><strong>{d.fields.title||d.filename}</strong><small>{d.filename} · {d.pages}쪽 · {day(d.createdAt)} 업로드</small></div><span className="upload-row-actions"><button disabled={busy||checking} onClick={()=>void choose(d.id)}>검토 계속하기</button><button disabled={busy||checking} onClick={()=>void discard(d)}><Trash2 size={15}/>등록 취소</button></span></li>)}</ul>:<p className="empty-state">등록 대기 중인 PDF가 없습니다.</p>}
+        {discarded.length>0&&<details open={trashOpen} onToggle={e=>setTrashOpen(e.currentTarget.open)}><summary>등록을 취소한 PDF · {discarded.length}개</summary><p className="field-help">등록을 취소해 휴지통에 넣은 파일입니다. 복원하면 등록 대기로 돌아갑니다.{cloudMode&&' 그대로 두면 30일 뒤 자동으로 정리됩니다.'}</p><ul>{discarded.map(d=><li key={d.id} {...row(d)}><div><span>{d.fields.title||d.filename}</span><small>{d.filename} · {day(d.trashedAt??d.updatedAt)} 취소</small></div><span className="upload-row-actions"><button className="text-button" disabled={busy||checking} onClick={()=>void choose(d.id)}>열기</button><button disabled={busy||checking} onClick={()=>void restore(d)}><RotateCcw size={15}/>복원</button><button className="danger" disabled={busy||checking} onClick={()=>void erase(d)}>영구 삭제</button></span></li>)}</ul></details>}
       </section>}
     </>}
   </>
