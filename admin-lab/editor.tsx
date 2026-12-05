@@ -4,7 +4,7 @@ import { cloudMode, serverMode, storageLabel } from "./mode"
 import { useEffect, useState } from "react"
 import { Check, Download, FileCheck2, RotateCcw, Save, Trash2 } from "lucide-react"
 import { wicsSectors } from "../lib/wics"
-import { reviewErrors, reportSummary, sizeLabel, statusOf, type Draft, type Fields } from "./model"
+import { reportCategories, reviewErrors, reportSummary, sizeLabel, statusOf, type Draft, type Fields } from "./model"
 import { downloadOriginal, useCover } from "./use-lab"
 import { useConfirmation } from "./confirm"
 import { api } from "./server-storage"
@@ -258,8 +258,9 @@ export function DraftEditor({
                   value={fields.reportType}
                   onValueChange={(next) => update("reportType", next as Fields["reportType"])}
                 >
-                  <option>기업분석</option>
-                  <option>산업분석</option>
+                  {reportCategories.map((category) => (
+                    <option key={category}>{category}</option>
+                  ))}
                 </AdminSelect>
               </label>
               <label className="span-2">

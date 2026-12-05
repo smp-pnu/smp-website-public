@@ -1,7 +1,10 @@
 export const limits = { fileBytes: 32 * 1024 * 1024, totalBytes: 200 * 1024 * 1024, batch: 5, drafts: 50, pages: 120, extractPages: 3, timeoutMs: 30_000 } as const
+// The classifications the public archive already files reports under. Only 산업분석 has no single target company.
+export const reportCategories = ["기업분석", "산업분석", "부증련", "UIC", "신입세션", "개인스터디"] as const
+export type ReportCategory = typeof reportCategories[number]
 export type Fields = {
   title: string; company: string; ticker: string; date: string; semester: string; author: string;
-  industry: string; reportType: "기업분석" | "산업분석"; targetYear: string; targetPrice: string; upside: string; notRated: boolean;
+  industry: string; reportType: ReportCategory; targetYear: string; targetPrice: string; upside: string; notRated: boolean;
 }
 export type Evidence = { field: keyof Fields; source: string; excerpt: string; page?: number }
 export type Draft = {
@@ -29,13 +32,17 @@ export function checkCapacity(drafts: Draft[], bytes: number) {
 export function validDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
 }
+// The archive files January–June reports under the first semester and July–December under the second.
+export function semesterOf(date: string) {
+  return validDate(date) ? `${date.slice(0, 4)}-${Number(date.slice(5, 7)) <= 6 ? 1 : 2}` : ""
+}
 export function reviewErrors(fields: Fields) {
   const errors: string[] = []
   if (!fields.title.trim()) errors.push("제목을 입력해 주세요.")
   if (!validDate(fields.date)) errors.push("보고서 발표일을 확인해 주세요.")
   if (!/^\d{4}-[12]$/.test(fields.semester)) errors.push("학기를 2026-2 형식으로 입력해 주세요.")
   if (!fields.author.trim()) errors.push("작성자 또는 팀을 입력해 주세요.")
-  if (fields.reportType === "기업분석" && !fields.company.trim()) errors.push("기업명을 확인해 주세요.")
+  if (fields.reportType !== "산업분석" && !fields.company.trim()) errors.push("기업명을 확인해 주세요.")
   if (fields.ticker && !/^\d{6}$/.test(fields.ticker)) errors.push("종목코드는 앞자리 0을 포함한 6자리예요.")
   if (!fields.notRated && !fields.targetPrice.trim()) errors.push("목표주가를 입력하거나 Not Rated를 선택해 주세요.")
   return errors

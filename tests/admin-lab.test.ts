@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { readFile } from "node:fs/promises"
-import { approveDraft, checkCapacity, editDraft, emptyFields, limits, reportSummary, reviewErrors, statusOf, trashDraft, validDate, validateFile, type Draft } from "../admin-lab/model"
+import { approveDraft, checkCapacity, editDraft, emptyFields, limits, reportCategories, reportSummary, reviewErrors, semesterOf, statusOf, trashDraft, validDate, validateFile, type Draft } from "../admin-lab/model"
 import { extractFields } from "../admin-lab/extract"
+import { fields as draftFields } from "../admin-server/validation"
+import { publicReport } from "../admin-publication/model"
 import { fingerprint } from "../admin-lab/pdf"
 import { samplePdf } from "../admin-lab/sample"
 import { adminError } from "../admin-lab/errors"
@@ -87,6 +89,36 @@ test("Not Rated clears conflicting values and trash/restore never restores old a
   assert.throws(() => approveDraft(trash, true, now), /복원/)
   assert.equal(statusOf(trash), "휴지통")
   assert.equal(statusOf(trashDraft(trash, false, now)), "검토 대기")
+})
+test("classification offers the archive's categories; an activity is chosen only when the file or team names it", () => {
+  assert.deepEqual([...reportCategories], ["기업분석", "산업분석", "부증련", "UIC", "신입세션", "개인스터디"])
+  const category = (filename: string, page = "") => extractFields(filename, [page]).fields.reportType
+  assert.equal(category("부증련 - 산일전기.pdf"), "부증련")
+  assert.equal(category("산일전기.pdf", "제12회 부증련 리서치 대회"), "부증련")
+  assert.equal(category("UIC_삼성생명.pdf"), "UIC")
+  assert.equal(category("QUICK_BUILD.pdf", "QUICK 서비스와 SUICA"), "기업분석")
+  assert.equal(category("신입세션 2팀.pdf"), "신입세션")
+  assert.equal(category("효성중공업.pdf", "효성중공업 (298040)\nTeam N1"), "신입세션")
+  assert.equal(category("인바디.pdf", "인바디 (041830)\nTeam R1"), "기업분석")
+  assert.equal(category("개인스터디_대덕전자.pdf"), "개인스터디")
+  assert.equal(category("반도체 산업분석.pdf"), "산업분석")
+  assert.equal(category("심의 한 수_심텍.pdf", "심텍 (KOSDAQ, 222800)"), "기업분석")
+  assert.equal(extractFields("부증련 - 산일전기.pdf", [""]).evidence.find(item => item.field === "reportType")?.excerpt, "부증련")
+  // An activity report still analyses one company; only an industry report may leave it empty.
+  const complete = fixture().fields
+  assert.deepEqual(reviewErrors({ ...complete, reportType: "부증련" }), [])
+  assert.match(reviewErrors({ ...complete, reportType: "부증련", company: "" }).join(), /기업명/)
+  assert.deepEqual(reviewErrors({ ...complete, reportType: "산업분석", company: "", ticker: "" }), [])
+  assert.equal(draftFields({ ...complete, reportType: "신입세션" }).reportType, "신입세션")
+  assert.throws(() => draftFields({ ...complete, reportType: "정규 세션" }))
+  const report = (reportType: typeof complete.reportType) => publicReport({ id: "a".repeat(32), revision: 1, approvedAt: now, filename: "report.pdf", pages: 3, bytes: 100, identity: "b".repeat(64),
+    fields: { ...complete, reportType, ...(reportType === "산업분석" ? { company: "", ticker: "" } : {}) } }, 1)
+  // Visitors filter by category; the nature of the report stays one of the two original types.
+  assert.deepEqual([report("부증련").category, report("부증련").reportType], ["부증련", "기업분석"])
+  assert.deepEqual([report("기업분석").category, report("기업분석").reportType], ["기업분석", "기업분석"])
+  assert.deepEqual([report("산업분석").category, report("산업분석").reportType], ["산업분석", "산업분석"])
+  assert.equal(semesterOf("2026-06-30"), "2026-1"); assert.equal(semesterOf("2026-07-01"), "2026-2")
+  assert.equal(semesterOf("2026-01-20"), "2026-1"); assert.equal(semesterOf("2026-02-31"), "")
 })
 test("capacity counts PDF, cover and trash; cannot exceed storage or record caps", () => {
   const trash = { ...fixture(), storedBytes: limits.totalBytes - 10, trashedAt: now }

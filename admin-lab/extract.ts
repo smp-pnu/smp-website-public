@@ -1,7 +1,23 @@
 import companies from "../data/report-companies.json"
 import { companyMatches, pdfTickerCandidates, titleCompany } from "../lib/report-identity"
 import { publicReportAuthor } from "../lib/research-metadata"
-import { emptyFields, validDate, type Evidence, type Fields } from "./model"
+import { emptyFields, validDate, type Evidence, type Fields, type ReportCategory } from "./model"
+
+// Activity names are filed as the report's classification. They are only chosen
+// when the file name or first page says so; everything else stays a company report.
+const activities: [ReportCategory, RegExp][] = [
+  ["부증련", /부증련/],
+  ["UIC", /(?<![A-Za-z])UIC(?![A-Za-z])/],
+  ["신입세션", /신입\s*세션|신입\s*\d+\s*팀/],
+  ["개인스터디", /개인\s*스터디/],
+]
+export function reportCategory(title: string, firstPage = ""): { category: ReportCategory; excerpt?: string } {
+  for (const [category, pattern] of activities) {
+    const excerpt = title.match(pattern)?.[0] ?? firstPage.match(pattern)?.[0]
+    if (excerpt) return { category, excerpt: excerpt.trim() }
+  }
+  return { category: /산업\s*(?:분석|리포트)/.test(title) ? "산업분석" : "기업분석" }
+}
 
 export function extractFields(filename: string, pages: string[]) {
   const fields = emptyFields()
@@ -21,8 +37,10 @@ export function extractFields(filename: string, pages: string[]) {
     }
     return ""
   }
-  fields.reportType = /산업\s*(?:분석|리포트)/.test(title) ? "산업분석" : "기업분석"
-  if (fields.reportType === "기업분석") {
+  const classified = reportCategory(title, pages[0])
+  fields.reportType = classified.category
+  if (classified.excerpt) evidence.push({ field: "reportType", source: "파일명·첫 페이지의 활동 표기 · 확인 필요", excerpt: classified.excerpt })
+  if (fields.reportType !== "산업분석") {
     const filenameCompany = titleCompany(title)
     const candidates = pdfTickerCandidates(text)
     const matches = companies.filter(company => (!filenameCompany || companyMatches(company, filenameCompany)) &&
@@ -59,6 +77,11 @@ export function extractFields(filename: string, pages: string[]) {
     || add("author", /(?:^|\n)[ \t]*(?:작성자|작성팀|리서치팀|Author|Team)[ \t]*[:：][ \t]*([^\n]{1,70})/i)
     || add("author", /(?:^|\n)[ \t]*(?:Team|작성팀|리서치팀)[ \t]+((?:SMP[ \t]*)?[RN][ \t]*\d+|(?:리서치|신입)[ \t]*\d+[ \t]*팀)[ \t]*(?:\n|$)/i)
   if (fields.author) fields.author = publicReportAuthor(fields.author.replace(/[ \t]+/g, " "))
+  // A newcomer team code (Team N1) is the same signal as the activity name.
+  if (fields.reportType === "기업분석" && /^신입 \d+팀$/.test(fields.author)) {
+    fields.reportType = "신입세션"
+    evidence.push({ field: "reportType", source: "작성팀 표기 · 확인 필요", excerpt: fields.author })
+  }
   fields.targetYear = add("targetYear", /(?:타겟\s*(?:년도|연도)|목표\s*연도|Target\s*year)\s*[:：]?\s*(20\d{2}(?:\s*[-~·]\s*20\d{2})?)/i)
   // PDF.js may separate "4 , 555 , 000" into several text runs. Match the
   // whole number, including spaced comma groups; never accept a numeric prefix.
