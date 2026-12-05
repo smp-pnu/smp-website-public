@@ -6,5 +6,5 @@ export default mergeConfig(base, { mode: "admin-cloud", build: {
   // The admin loads its PDF analyzer and notice editor with the screen.
   // Tabs left open across a deployment must not request deleted hashed chunks.
   rolldownOptions: { output: { codeSplitting: false } },
-  chunkSizeWarningLimit: 1520, // scripts/admin-cloud.mjs also enforces raw/gzip budgets.
+  chunkSizeWarningLimit: 1560, // scripts/admin-cloud.mjs also enforces raw/gzip budgets.
 } })
