@@ -13,3 +13,9 @@ overrides:
   'zod@>=4.0.0 <4.6.6': 4.6.6
   'undici@>=6.0.0 <6.29.1': 6.29.1
   'undici@>=7.0.0 <7.30.1': 7.30.1
+  # @vercel/blob > @vercel/oidc > @vercel/cli-exec > execa
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  # wrangler > miniflare pins 8.21.0; drop once wrangler ships miniflare with ws >= 8.23
+  'ws@>=8.0.0 <8.23.0': 8.23.0
+  # @vitejs/plugin-react > vite
+  'terser@>=5.0.0 <5.51.3': 5.51.3
