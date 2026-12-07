@@ -31,7 +31,7 @@ export async function api(path: string, options: RequestInit = {}) {
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
     if (response.status === 401 && !["/login", "/setup"].includes(path)) { setApiSession(null); window.dispatchEvent(new Event("admin-session-expired")) }
-    throw new ApiResponseError(data.error ?? "시험 서버에 연결하지 못했어요.",response.status)
+    throw new ApiResponseError(data.error ?? "서버에 연결하지 못했어요.",response.status)
   }
   return response
 }

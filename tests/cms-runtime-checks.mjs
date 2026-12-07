@@ -91,5 +91,43 @@ export async function checkCmsManagement({call,cms,mf,origin,jar,csrf,device}) {
   assert.equal((await(await call('/api/dashboard/trash','POST',{...trashInput,token})).json()).removed,true)
   assert.equal(await cms.prepare('SELECT id FROM cms_entries WHERE id=?').bind(disposable.id).first(),null)
   assert.ok((await published('notice')).some(e=>e.id===a.id))
-  console.log(JSON.stringify({cmsRuntime:'pass',checks:['session/CSRF','notice create/edit/approve','upload image','manual order','stale revision rejection','trash/restore stays private','member bulk import/private approval/replay','member CRUD and role ordering','public catalogue/search projection']}))
+  // "공지 작성"·"회원 추가" drafts closed before the first save are removed with
+  // their photos. Anything saved, published or already in use stays.
+  const refused=async(path,method,body)=>{const r=await mf.dispatchFetch(origin+path,{method,headers:{Origin:origin,Cookie:jar.read(),'X-CSRF-Token':csrf,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});return{status:r.status,error:(await r.json()).error}}
+  const stored=async id=>cms.prepare('SELECT id FROM cms_entries WHERE id=?').bind(id).first()
+  const blank=await(await call('/api/cms/notice','POST',notice('새 공지사항'))).json()
+  const orphan=(await(await call(`/api/cms/entry/${blank.id}/image`,'POST',image)).json()).url.split('/').pop()
+  assert.ok(await cms.prepare('SELECT id FROM cms_assets WHERE id=?').bind(orphan).first())
+  assert.equal((await mf.dispatchFetch(origin+`/api/cms/entry/${blank.id}`,{method:'DELETE',headers:{Origin:origin,Cookie:jar.read(),'X-CSRF-Token':'incorrect'}})).status,403)
+  assert.deepEqual(await(await call(`/api/cms/entry/${blank.id}`,'DELETE')).json(),{removed:true})
+  assert.equal(await stored(blank.id),null);assert.equal(await cms.prepare('SELECT id FROM cms_assets WHERE id=?').bind(orphan).first(),null)
+  const savedOnce=await(await call('/api/cms/notice','POST',notice('Saved once'))).json()
+  await call(`/api/cms/entry/${savedOnce.id}`,'PUT',{revision:1,payload:savedOnce.draft})
+  const publishedAtOnce=await(await call('/api/cms/members','POST',{item:{id:'',name:'바로공개',generation:40,group:'members',department:'점검',year:'26',roles:[]},blocks:[],cover:null})).json()
+  await call(`/api/cms/entry/${publishedAtOnce.id}/approve`,'POST',{revision:1})
+  for(const id of [savedOnce.id,publishedAtOnce.id,a.id,disposable.id]){assert.equal((await refused(`/api/cms/entry/${id}`,'DELETE')).status,409)}
+  assert.ok(await stored(savedOnce.id));assert.ok(await stored(publishedAtOnce.id));assert.ok((await published('notice')).some(e=>e.id===a.id))
+  // A refused save names the field to fix instead of listing every possibility.
+  const draftOf=async id=>(await(await call(`/api/cms/entry/${id}`)).json())
+  for(const [id,patch,pattern] of [
+    [savedOnce.id,{title:'   '},/제목/],[savedOnce.id,{date:''},/게시일/],[savedOnce.id,{author:'가'.repeat(151)},/작성자/],
+    [publishedAtOnce.id,{name:''},/이름/],[publishedAtOnce.id,{generation:0},/기수/],[publishedAtOnce.id,{roles:['총무']},/직책/],
+  ]){
+    const entry=await draftOf(id),r=await refused(`/api/cms/entry/${id}`,'PUT',{revision:entry.revision,payload:{...entry.draft,item:{...entry.draft.item,...patch}}})
+    assert.equal(r.status,400);assert.match(r.error,pattern);assert.equal((await draftOf(id)).revision,entry.revision)
+  }
+  const settings=await(await call('/api/cms/recruitment')).json()
+  for(const [patch,pattern] of [
+    [{applicationUrl:'http://forms.example/apply'},/https:\/\//],[{applicationUrl:'forms.gle/abc'},/https:\/\//],[{applicationUrl:'javascript:alert(1)'},/https:\/\//],
+    [{scheduleConfirmed:true,start:null,end:null},/접수 시작과 접수 종료/],[{start:'2027-01-10T09:00+09:00',end:'2027-01-05T18:00+09:00'},/늦어야/],
+    [{start:'2027-13-40T09:00+09:00'},/날짜/],[{audience:'  '},/모집 대상/],[{fees:'가'.repeat(1501)},/회비 안내/],[{generation:0},/1~200/],[{status:'paused'},/상태/],
+    [{status:'open',scheduleConfirmed:false},/일정 확정/],[{status:'open',scheduleConfirmed:true,start:'2027-01-05T09:00+09:00',end:'2027-01-10T18:00+09:00',applicationUrl:null},/지원 링크/],
+  ]){const r=await refused('/api/cms/recruitment','PUT',{...settings,...patch});assert.equal(r.status,400,JSON.stringify(patch));assert.match(r.error,pattern)}
+  // The editor's check before its confirmation dialog validates without storing.
+  const open={...settings,status:'open',scheduleConfirmed:true,start:'2027-01-05T09:00+09:00',end:'2027-01-10T18:00+09:00',applicationUrl:'https://forms.example/apply'}
+  assert.equal((await(await call('/api/cms/recruitment?check','PUT',open)).json()).status,'open')
+  assert.deepEqual(await(await call('/api/cms/recruitment')).json(),settings)
+  assert.equal(await cms.prepare("SELECT value FROM free_admin_config WHERE name='recruitment_validated'").first(),null)
+  assert.equal((await(await call('/api/cms/recruitment','PUT',open)).json()).applicationUrl,'https://forms.example/apply')
+  console.log(JSON.stringify({cmsRuntime:'pass',checks:['unsaved draft discard','field-specific refusals','recruitment check','session/CSRF','notice create/edit/approve','upload image','manual order','stale revision rejection','trash/restore stays private','member bulk import/private approval/replay','member CRUD and role ordering','public catalogue/search projection']}))
 }

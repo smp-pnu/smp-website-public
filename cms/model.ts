@@ -134,35 +134,46 @@ export function validatePayload(
     throw Error("표시 순서를 확인해 주세요.");
   if (kind === "members") {
     if ("kind" in p.item) throw Error("회원 자료 형식을 확인해 주세요.");
+    // Each message names the one field the operator has to fix.
+    if (!text(i.name, 100) || !i.name.trim())
+      throw Error("이름을 100자 이내로 입력해 주세요.");
     if (
-      !text(i.name, 100) ||
-      !i.name.trim() ||
       !Number.isInteger(i.generation) ||
       i.generation < 1 ||
-      i.generation > 999 ||
-      !["alumni", "members"].includes(i.group) ||
-      !text(i.department, 150) ||
-      !text(i.year, 30) ||
-      (i.image && !url(i.image)) ||
-      (i.roles &&
-        (!Array.isArray(i.roles) ||
-          i.roles.length > 3 ||
-          i.roles.some((r) => !["회장", "부회장", "기장"].includes(r))))
+      i.generation > 999
     )
-      throw Error("이름·기수·직책을 확인해 주세요.");
-  } else {
+      throw Error("기수는 1~999 사이 숫자로 입력해 주세요.");
+    if (!["alumni", "members"].includes(i.group))
+      throw Error("회원 구분을 다시 선택해 주세요.");
+    if (!text(i.department, 150))
+      throw Error("학과는 150자 이내로 입력해 주세요.");
+    if (!text(i.year, 30))
+      throw Error("학번 표시는 30자 이내로 입력해 주세요.");
+    if (i.image && !url(i.image))
+      throw Error("프로필 사진을 다시 선택해 주세요.");
     if (
-      i.kind !== kind ||
-      !text(i.title, 500) ||
-      !i.title.trim() ||
-      !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(i.date) ||
-      !Number.isFinite(Date.parse(i.date)) ||
-      !text(i.summary) ||
-      !text(i.author, 150) ||
-      !text(i.category, 100) ||
-      typeof i.pinned !== "boolean"
+      i.roles &&
+      (!Array.isArray(i.roles) ||
+        i.roles.length > 3 ||
+        i.roles.some((r) => !["회장", "부회장", "기장"].includes(r)))
     )
-      throw Error("제목·게시일·작성자를 확인해 주세요.");
+      throw Error("직책을 다시 선택해 주세요.");
+  } else {
+    if (i.kind !== kind || typeof i.pinned !== "boolean")
+      throw Error("게시 자료 형식을 확인해 주세요.");
+    if (!text(i.title, 500) || !i.title.trim())
+      throw Error("제목을 500자 이내로 입력해 주세요.");
+    if (
+      !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(i.date) ||
+      !Number.isFinite(Date.parse(i.date))
+    )
+      throw Error("게시일을 다시 선택해 주세요.");
+    if (!text(i.summary))
+      throw Error("요약이 너무 길어요. 줄여서 입력해 주세요.");
+    if (!text(i.author, 150))
+      throw Error("작성자는 150자 이내로 입력해 주세요.");
+    if (!text(i.category, 100))
+      throw Error("분류는 100자 이내로 입력해 주세요.");
     for (const field of [
       "semester",
       "industry",

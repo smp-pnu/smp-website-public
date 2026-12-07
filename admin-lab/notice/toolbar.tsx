@@ -22,6 +22,14 @@ import {
 import { safeUrl } from "../../lib/content-model";
 import { AdminSelect } from "../ui/select";
 
+// Table cells hold text only. A block added from inside a table goes below it;
+// the editor would otherwise split the table in two to make room.
+const belowTable = (editor: Editor) => {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth--)
+    if ($from.node(depth).type.name === "table") return $from.after(depth);
+};
+
 export function NoticeToolbar({
   editor,
   disabled,
@@ -198,13 +206,18 @@ export function NoticeToolbar({
           type="button"
           disabled={disabled}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() =>
-            editor
-              .chain()
-              .focus()
+          onClick={() => {
+            const at = belowTable(editor),
+              chain = editor.chain().focus();
+            (at
+              ? chain
+                  .insertContentAt(at, { type: "paragraph" })
+                  .setTextSelection(at + 1)
+              : chain
+            )
               .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-              .run()
-          }
+              .run();
+          }}
         >
           <Table2 size={16} />표
         </button>
@@ -212,7 +225,14 @@ export function NoticeToolbar({
           type="button"
           disabled={disabled}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+          onClick={() => {
+            const at = belowTable(editor),
+              chain = editor.chain().focus();
+            (at
+              ? chain.insertContentAt(at, { type: "horizontalRule" })
+              : chain.setHorizontalRule()
+            ).run();
+          }}
         >
           <Minus size={16} />
           구분선

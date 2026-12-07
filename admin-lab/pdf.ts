@@ -43,7 +43,7 @@ export async function analyzePdf(filename: string, bytes: Uint8Array, signal: Ab
     }, limits.timeoutMs)
     return await Promise.race([stopped, (async () => {
       const pdf = await task!.promise
-      if (pdf.numPages > limits.pages) throw Error("시험판에서는 120페이지 이하 PDF만 처리해요.")
+      if (pdf.numPages > limits.pages) throw Error("120페이지 이하 PDF만 처리해요.")
       const texts: string[] = []
       for (let number = 1; number <= Math.min(pdf.numPages, limits.extractPages); number++) {
         progress(`${number}페이지에서 입력 후보를 찾는 중`)

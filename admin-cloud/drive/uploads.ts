@@ -114,7 +114,7 @@ export class DriveUploads {
           .bind(`drive-new:${day}`, (day + 1) * 86400000, driveDailyUploads)
           .first()
         if (!budget)
-          throw new HttpError(429, "Drive 새 원본 저장은 하루 10개까지 시험할 수 있어요.")
+          throw new HttpError(429, "Drive 새 원본 저장은 하루 10개까지 할 수 있어요.")
         const ids = await this.connection.request<{ ids: string[] }>(
           "/files/generateIds?count=1&space=drive&type=files",
         )
@@ -188,7 +188,7 @@ export class DriveUploads {
       file.appProperties?.identity !== identity ||
       file.permissions?.some((p) => p.role !== "owner")
     )
-      throw new HttpError(409, "학회 전용 시험 파일의 소유권·공개 범위를 확인하지 못했어요.")
+      throw new HttpError(409, "학회 전용 파일의 소유권·공개 범위를 확인하지 못했어요.")
   }
   async verify(row: ObjectRow, upload: Upload) {
     const ctx = await this.connection.context()

@@ -1,7 +1,7 @@
 // Only the code is sent to the existing recovery endpoint; file text stays local.
 export function normalizeAdminCode(value: string) {
   const code = value.trim().toLowerCase()
-  if (!/^[a-f0-9]{64}$/.test(code)) throw new Error("64자리 복구 코드 또는 초기 설정 키를 입력해 주세요. 로컬 시험판의 비밀번호와는 다릅니다.")
+  if (!/^[a-f0-9]{64}$/.test(code)) throw new Error("64자리 복구 코드 또는 초기 설정 키를 입력해 주세요. 비밀번호와는 다릅니다.")
   return code
 }
 

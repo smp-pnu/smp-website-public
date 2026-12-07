@@ -203,7 +203,7 @@ export function AdminFrame({
           {stored !== undefined && (
             <div className="storage-meter">
               <div>
-                <span>공유 시험 저장 공간</span>
+                <span>공유 저장 공간</span>
                 <span>
                   리포트 {count} / {countLimit}개
                 </span>
@@ -211,7 +211,7 @@ export function AdminFrame({
               <progress
                 value={stored}
                 max={limits.totalBytes}
-                aria-label="시험 자료 저장 용량"
+                aria-label="자료 저장 용량"
               />
               <small>
                 {sizeLabel(stored)} / {sizeLabel(limits.totalBytes)}

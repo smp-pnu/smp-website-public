@@ -124,6 +124,10 @@ export function CmsConsole({
     window.addEventListener("beforeunload", leave);
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty, navigationBusy, !!batchProgress]);
+  // A result banner describes the last action; it goes once editing resumes.
+  useEffect(() => {
+    if (dirty) setMessage("");
+  }, [dirty]);
   const canLeave = async () =>
     !navigationBusy &&
     !running.current &&
@@ -136,6 +140,7 @@ export function CmsConsole({
     guard = true,
   ) => {
     if (guard && !(await canLeave())) return false;
+    await editor.close();
     if (push && uploadReturn?.storage) {
       saveUploadReturn(uploadReturn.target, uploadReturn.title, uploadReturn.route);
       setUploadReturn(readUploadReturn());
@@ -146,7 +151,6 @@ export function CmsConsole({
     setChildDirty(false);
     cohortOverview.current = { query: "", filter: state };
     setMemberImportOpen(false);
-    editor.clear();
     setQ("");
     setGroup("");
     setPage(1);
@@ -178,6 +182,8 @@ export function CmsConsole({
     if (patch.group !== undefined) setGroup(patch.group);
     if (patch.filter !== undefined) setFilter(patch.filter);
     if (patch.page !== undefined) setPage(patch.page);
+    setError("");
+    setMessage("");
     writeAdminRoute({ ...listRoute, ...patch }, true);
   };
   const openUpload = async (target?: string) => {
@@ -314,6 +320,7 @@ export function CmsConsole({
           ? async () => {
               if (await canLeave()) {
                 try {
+                  await editor.close();
                   await onLogout();
                 } catch (e) {
                   setError((e as Error).message);
@@ -436,13 +443,15 @@ export function CmsConsole({
           busy={busy || childBusy}
           dirty={dirty}
           onBack={() =>
-            void canLeave().then((ok) => {
+            void canLeave().then(async (ok) => {
               if (ok) {
                 const route = section === "members" && !group && "generation" in form.item
                   ? { ...listRoute, group: String(form.item.generation) }
                   : listRoute;
-                editor.clear();
+                await editor.close();
                 setGroup(route.group);
+                setError("");
+                setMessage("");
                 writeAdminRoute(route);
                 reload();
               }

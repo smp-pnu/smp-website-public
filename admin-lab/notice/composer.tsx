@@ -97,6 +97,7 @@ export function NoticeComposer(props: Props) {
         },
       },
       onUpdate: ({ editor }) => {
+        setError("");
         try {
           const blocks = noticeBlocks(editor.getJSON());
           emitted.current = blocks;
@@ -113,6 +114,10 @@ export function NoticeComposer(props: Props) {
   useEffect(() => {
     editor?.setEditable(!props.disabled && !uploading, false);
   }, [editor, props.disabled, uploading]);
+  // A refused file is old news once the notice is being saved or published.
+  useEffect(() => {
+    if (props.disabled) setError("");
+  }, [props.disabled]);
   useEffect(() => {
     if (
       editor &&

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Entry, Payload } from "../../cms/model";
 import type { Member } from "../../lib/member-model";
 import { useConfirmation } from "../confirm";
@@ -6,6 +6,7 @@ import { newCmsBlock } from "../cms-blocks";
 import { photo } from "../notice-editor";
 import { api } from "../server-storage";
 import { request } from "./api";
+import { readAdminRoute, writeAdminRoute } from "../admin-navigation";
 import type { CmsTask } from "./use-cms-task";
 export function useEntryEditor({
   active,
@@ -34,6 +35,29 @@ export function useEntryEditor({
   const clear = () => {
     setSelected(null);
     setForm(null);
+  };
+  // "공지 작성"·"회원 추가" store a draft at once so photos have an owner.
+  // Leaving before the first save removes it instead of leaving an empty draft.
+  const fresh = useRef("");
+  const close = async () => {
+    const draft =
+      selected?.id === fresh.current &&
+      selected.revision === 1 &&
+      !selected.approvedRevision
+        ? selected.id
+        : "";
+    fresh.current = "";
+    if (draft)
+      try {
+        await request(`/entry/${draft}`, "DELETE");
+        // The removed draft's address must not stay in the browser history.
+        const route = readAdminRoute(location.hash);
+        if (route.entry === draft)
+          writeAdminRoute({ ...route, entry: undefined }, true);
+      } catch {
+        // Saved from another window meanwhile: the draft is kept.
+      }
+    clear();
   };
   const load = async (id: string, kind?: Entry["kind"]) => {
     const entry = await request<Entry>(`/entry/${id}`);
@@ -153,6 +177,7 @@ export function useEntryEditor({
         blocks: section === "notice" ? [newCmsBlock()] : [],
         cover: null,
       });
+      fresh.current = e.id;
       setSelected(e);
       setForm(e.draft);
       reload();
@@ -189,6 +214,7 @@ export function useEntryEditor({
     dirty,
     select,
     clear,
+    close,
     load,
     create,
     change,

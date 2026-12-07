@@ -168,10 +168,15 @@ export class DriveConnection {
     }
   }
   private parseClient(input: unknown) {
-    const raw = object(input),
-      web = object(raw.web)
-    const clientId = text(web.client_id, 200),
+    // Any other JSON file gets the same answer as a client of the wrong type.
+    let web: Record<string, unknown> = {},
+      clientId = "",
+      clientSecret = ""
+    try {
+      web = object(object(input).web)
+      clientId = text(web.client_id, 200)
       clientSecret = text(web.client_secret, 256)
+    } catch {}
     if (
       !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId) ||
       clientSecret.length < 12 ||
@@ -429,7 +434,7 @@ export class DriveConnection {
           !folder.ownedByMe ||
           folder.appProperties?.smpAdmin !== client.namespace
         )
-          throw new HttpError(409, "기존 시험 폴더의 소유권을 확인하지 못했어요.")
+          throw new HttpError(409, "기존 PDF 저장 폴더의 소유권을 확인하지 못했어요.")
       } else {
         // Idempotent folder recovery if the last confirmation response was lost.
         const q = `trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='smpAdmin' and value='${client.namespace}' }`
@@ -437,7 +442,7 @@ export class DriveConnection {
           "/files?" + new URLSearchParams({ q, fields: "files(id)", pageSize: "2" }),
         )
         if (found.files.length > 1)
-          throw new HttpError(409, "시험 폴더가 중복되어 확인이 필요합니다.")
+          throw new HttpError(409, "PDF 저장 폴더가 중복되어 확인이 필요합니다.")
         folderId =
           found.files[0]?.id ??
           (
@@ -465,7 +470,7 @@ export class DriveConnection {
         verified.appProperties?.smpAdmin !== client.namespace ||
         verified.permissions?.some((p) => p.role !== "owner")
       )
-        throw new HttpError(409, "학회 계정의 비공개 시험 폴더를 확인하지 못했어요.")
+        throw new HttpError(409, "학회 계정의 비공개 PDF 저장 폴더를 확인하지 못했어요.")
       await this.vault.set("drive-grant", { ...pending, folderId, folderName })
       await this.env.ADMIN_DB.prepare("DELETE FROM drive_oauth WHERE owner=?").bind(owner).run()
       return { ok: true }

@@ -20,7 +20,7 @@ export class ApprovedReportSource {
       AND NOT EXISTS(SELECT 1 FROM report_versions t WHERE t.report_id=r.report_id AND t.revision>r.approved_revision AND json_extract(t.data,'$.trashedAt') IS NOT NULL)
       ORDER BY r.report_id LIMIT ?`)
       .bind(publicationLimits.reports + 1).all<{data:string;identity:string;pdf_bytes:number;current:string;state:string}>()).results
-    if (rows.length > publicationLimits.reports) throw new HttpError(409, "게시 시험 한도를 초과했어요.")
+    if (rows.length > publicationLimits.reports) throw new HttpError(409, "게시 한도를 초과했어요.")
     const order = await new ContentOrderStore(this.db, "reports").order()
     const reports: ApprovedReport[] = []
     for (const row of rows) {

@@ -14,6 +14,26 @@ export async function trashPreview(db: Database) {
   return { total: count?.n ?? 0, items: results }
 }
 
+// Assets can be reused by another notice. Keep any such references.
+const releaseAssets = (db: Database, id: string) =>
+  db.prepare(`DELETE FROM cms_assets WHERE owner=?
+    AND NOT EXISTS(SELECT 1 FROM cms_entries e WHERE e.id<>? AND (instr(e.draft,cms_assets.id)>0 OR instr(coalesce(e.approved,''),cms_assets.id)>0))
+    AND NOT EXISTS(SELECT 1 FROM cms_history h WHERE h.id<>? AND instr(h.payload,cms_assets.id)>0)
+    AND NOT EXISTS(SELECT 1 FROM free_content f WHERE instr(f.item,cms_assets.id)>0 OR instr(f.blocks,cms_assets.id)>0)`)
+    .bind(id,id,id)
+
+// "공지 작성" and "회원 추가" store a draft at once so its photos have an owner.
+// Closing one that was never saved, published or trashed leaves nothing behind;
+// anything else fails the guard and is kept.
+export async function discardUnsavedEntry(db: Database, id: string) {
+  await guardedBatch(db, `EXISTS(SELECT 1 FROM cms_entries WHERE id=? AND revision=1 AND kind<>'research'
+    AND approved IS NULL AND approved_revision IS NULL AND trashed_at IS NULL)
+    AND NOT EXISTS(SELECT 1 FROM free_content WHERE id=?)`, [id,id], [
+    releaseAssets(db, id),
+    db.prepare("DELETE FROM cms_entries WHERE id=?").bind(id),
+  ])
+}
+
 // The revision/Trash check and all CMS deletions commit together. A restored or
 // edited entry must never lose its history or attachments through a stale view.
 export async function purgeCmsEntry(db: Database, id: string, revision: number) {
@@ -23,12 +43,7 @@ export async function purgeCmsEntry(db: Database, id: string, revision: number) 
     db.prepare("DELETE FROM cms_jobs WHERE id=?").bind(id),
     db.prepare("DELETE FROM cms_job_sources WHERE id=?").bind(id),
     db.prepare("DELETE FROM cms_export_grants WHERE id=?").bind(id),
-    // Assets can be reused by another notice. Keep any such references.
-    db.prepare(`DELETE FROM cms_assets WHERE owner=?
-      AND NOT EXISTS(SELECT 1 FROM cms_entries e WHERE e.id<>? AND (instr(e.draft,cms_assets.id)>0 OR instr(coalesce(e.approved,''),cms_assets.id)>0))
-      AND NOT EXISTS(SELECT 1 FROM cms_history h WHERE h.id<>? AND instr(h.payload,cms_assets.id)>0)
-      AND NOT EXISTS(SELECT 1 FROM free_content f WHERE instr(f.item,cms_assets.id)>0 OR instr(f.blocks,cms_assets.id)>0)`)
-      .bind(id,id,id),
+    releaseAssets(db, id),
     db.prepare("DELETE FROM cms_history WHERE id=?").bind(id),
     db.prepare("DELETE FROM cms_entries WHERE id=?").bind(id),
   ])

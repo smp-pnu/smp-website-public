@@ -18,7 +18,7 @@ export function secureCookie(name: string, value: string, seconds: number) {
   return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}`
 }
 async function sign(key: string | undefined, value: string) {
-  if (!key || !/^[a-f0-9]{64}$/.test(key)) throw new HttpError(503, "시험 사이트의 로그인 설정을 준비 중입니다.")
+  if (!key || !/^[a-f0-9]{64}$/.test(key)) throw new HttpError(503, "관리자 사이트의 로그인 설정을 준비 중입니다.")
   const cryptoKey = await crypto.subtle.importKey("raw", new Uint8Array(Buffer.from(key, "hex")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
   return Buffer.from(await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(value))).toString("hex")
 }
@@ -40,7 +40,7 @@ export class Sessions {
     return { cookie: secureCookie(cookieName, signed, lifetime / 1000), session: { username, csrf: await sign(this.env.SESSION_SIGNING_KEY, `csrf:${id}`) } }
   }
   async identity(request: Request) {
-    if (!this.env.SESSION_SIGNING_KEY) throw new HttpError(503, "시험 사이트의 로그인 설정을 준비 중입니다.")
+    if (!this.env.SESSION_SIGNING_KEY) throw new HttpError(503, "관리자 사이트의 로그인 설정을 준비 중입니다.")
     const token = cookie(request, cookieName)
     if (!validToken.test(token)) throw new HttpError(401, "관리자 로그인이 필요합니다.")
     const [id, signature] = token.split(".")

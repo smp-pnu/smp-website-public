@@ -268,9 +268,11 @@ export function AwardsEditor({
               })}
             </fieldset>
           ))}
-          <button className="primary" disabled={busy || !dirty}>
-            {busy ? <InlineLoading>저장 중…</InlineLoading> : "수상 실적 저장"}
-          </button>
+          <div className="cms-savebar">
+            <button className="primary" disabled={busy || !dirty}>
+              {busy ? <InlineLoading>저장 중…</InlineLoading> : "수상 실적 저장"}
+            </button>
+          </div>
         </form>
         </div>
       ) : error ? (

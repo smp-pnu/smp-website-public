@@ -15,6 +15,14 @@ type Status = {
   pendingCleanup: number
   cleanupErrors: number
 }
+// Google's download is a small JSON file. Any other file gets one plain answer
+// instead of the browser's English parse error.
+const clientJson = async (file: File) => {
+  try {
+    if (file.size <= 16384) return JSON.parse(await file.text())
+  } catch {}
+  throw Error("Google Cloud에서 내려받은 OAuth 클라이언트 JSON 파일을 선택해 주세요.")
+}
 export function StorageSettings({
   onBusy,
   onChange,
@@ -92,7 +100,7 @@ export function StorageSettings({
               <h2>
                 <HardDrive size={18} /> PDF 원본
               </h2>
-              <span>{status.connected ? "Drive 연결됨" : "기존 시험 DB"}</span>
+              <span>{status.connected ? "Drive 연결됨" : "Drive 미연결"}</span>
             </header>
             <p className="section-description">
               {status.connected
@@ -142,9 +150,7 @@ export function StorageSettings({
                       e.target.value = ""
                       if (!file) return
                       void run(async () => {
-                        if (file.size > 16384)
-                          throw Error("OAuth 클라이언트 JSON 파일을 선택해 주세요.")
-                        const data = JSON.parse(await file.text())
+                        const data = await clientJson(file)
                         await api("/storage/drive/configure", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
@@ -198,8 +204,7 @@ export function StorageSettings({
                 <input type="file" accept="application/json,.json" aria-label="교체할 OAuth 앱 JSON" disabled={busy} onChange={e => {
                   const file = e.target.files?.[0]; e.target.value=""; if(!file)return
                   void run(async () => {
-                    if(file.size>16384)throw Error("OAuth 클라이언트 JSON 파일을 선택해 주세요.")
-                    const client = JSON.parse(await file.text())
+                    const client = await clientJson(file)
                     const stepUpToken = await reauthenticate("drive:rotate")
                     await api("/storage/drive/rotate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({client,stepUpToken})})
                   })

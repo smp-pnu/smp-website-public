@@ -670,7 +670,9 @@
 /* Editing actions share one visible location; they stay in document flow. */
 .cms-editor-heading { position: sticky; top: 0; z-index: 15; background: var(--page); padding-block: 16px; border-bottom: 1px solid var(--line); }
 .cms-editor-heading h1 { font-size: 24px; }
-.recruitment-editor > .primary { position: sticky; bottom: 16px; margin-top: 24px; box-shadow: 0 4px 16px #18283816; }
+/* The save bar is opaque and spans the form, so it never floats over a field. */
+.cms-savebar { position: sticky; bottom: 0; z-index: 5; display: grid; justify-items: start; gap: 12px; margin-top: 24px; padding: 12px 0 16px; background: var(--page); border-top: 1px solid var(--line); }
+.cms-savebar > p { margin: 0; justify-self: stretch; }
 .recruitment-editor textarea { min-height: 112px; resize: vertical; line-height: 1.7; }
 /* Accolades: one card per award, grouped by year, saved as one document. */
 .awards-editor, .awards-list { display: grid; gap: 20px; }
@@ -686,9 +688,7 @@
 .award-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
 .award-fields .award-title { min-width: 0; }
 .award-fields .award-feature { display: flex; align-items: center; gap: 8px; min-height: 40px; align-self: center; font-size: 14px; color: #475467; }
-.awards-list > .primary { position: sticky; bottom: 16px; justify-self: start; box-shadow: 0 4px 16px #18283816; }
-/* Nothing to save: the translucent button must not float over the long list. */
-.awards-list > .primary:disabled { position: static; box-shadow: none; }
+.awards-list > .cms-savebar { margin-top: 0; }
 @media (max-width: 700px) {
   .award-fields { grid-template-columns: 1fr; }
   .awards-add-year .cms-field input { font-size: 16px; }

@@ -124,7 +124,7 @@ export class Passkeys {
       else throw denied()
       const existing = (await this.env.ADMIN_DB.prepare("SELECT id FROM admin_credentials").all<{id: string}>()).results ?? []
       if (mode === "add" && existing.length >= 5) throw new HttpError(409, "패스키는 최대 5개까지 등록할 수 있어요.")
-      const options = await generateRegistrationOptions({ rpName: "SMP PDF 관리자 시험판", rpID: this.rpID, userName: username, userID, attestationType: "none", supportedAlgorithmIDs: [-7], timeout: 60000,
+      const options = await generateRegistrationOptions({ rpName: "SMP 관리자", rpID: this.rpID, userName: username, userID, attestationType: "none", supportedAlgorithmIDs: [-7], timeout: 60000,
         authenticatorSelection: { residentKey: "required", userVerification: "required" }, excludeCredentials: mode === "recover" ? [] : existing.map(c => ({ id: c.id })) })
       return responseJSON(options, [await this.flow(String(mode), mode === "add" ? JSON.stringify({ epoch: state, session: await sessionBinding(request) }) : state, options.challenge)])
     }

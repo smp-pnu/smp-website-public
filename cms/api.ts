@@ -11,7 +11,7 @@ import {
   parseRecruitment,
   type Recruitment,
 } from "../lib/recruitment";
-import type { NotionPage } from "../lib/content-model";
+import { safeUrl, type NotionPage } from "../lib/content-model";
 import { parseAwards, type Awards } from "../lib/awards-model";
 import defaultAwards from "../data/awards.json";
 import { CmsStore } from "./store";
@@ -20,6 +20,7 @@ import { memberCohorts } from "./member-cohorts";
 import { uploadLinks } from "./upload-links";
 import { cmsLimits, type Kind, type Payload } from "./model";
 import {queueRetirement} from './pdf-sources';
+import {discardUnsavedEntry} from './trash';
 import {guardedBatch} from '../admin-cloud/transaction';
 const idPattern = /^[a-f0-9]{32}$/;
 const json = (value: unknown, status = 200) => Response.json(value, { status });
@@ -55,10 +56,45 @@ export async function cmsExport(
     { headers: { "Content-Type": "application/octet-stream" } },
   );
 }
+const recruitmentTexts = {
+  period: "일정 표시",
+  audience: "모집 대상",
+  requirement: "활동 요건",
+  capacity: "모집 인원",
+  schedule: "활동 일정",
+  location: "활동 장소",
+  duration: "활동 기간",
+  fees: "회비 안내",
+  process: "전형 안내",
+};
+// The shared parser stays lenient for the publisher. These checks only name
+// the field an operator has to fix before the settings are stored.
 function recruitment(value: unknown): Recruitment {
   const v = object(value),
-    properties: NotionPage["properties"] = {};
-  properties["기수"] = { type: "number", number: Number(v.generation) };
+    properties: NotionPage["properties"] = {},
+    fail = (message: string): never => {
+      throw new HttpError(400, message);
+    },
+    generation = Number(v.generation),
+    link = v.applicationUrl ? String(v.applicationUrl) : null;
+  if (!Number.isSafeInteger(generation) || generation < 1 || generation > 200)
+    fail("모집 기수는 1~200 사이 숫자로 입력해 주세요.");
+  if (!["upcoming", "open", "closed"].includes(String(v.status)))
+    fail("모집 상태를 다시 선택해 주세요.");
+  for (const [key, label] of Object.entries(recruitmentTexts)) {
+    const text = typeof v[key] === "string" ? (v[key] as string).trim() : "";
+    if (!text) fail(`‘${label}’ 내용을 입력해 주세요.`);
+    if (text.length > 1500) fail(`‘${label}’ 내용은 1,500자 이내로 입력해 주세요.`);
+  }
+  if (link && !safeUrl(link))
+    fail("지원 링크는 https://로 시작하는 주소로 입력해 주세요.");
+  if (v.scheduleConfirmed === true && (!v.start || !v.end))
+    fail("‘일정 확정’을 선택하려면 접수 시작과 접수 종료를 모두 입력해 주세요.");
+  if (v.status === "open" && v.scheduleConfirmed !== true)
+    fail("‘모집 중’으로 저장하려면 접수 일정을 입력하고 ‘일정 확정’을 선택해 주세요.");
+  if (v.status === "open" && !link)
+    fail("‘모집 중’으로 저장하려면 지원 링크를 입력해 주세요.");
+  properties["기수"] = { type: "number", number: generation };
   properties["모집 상태"] = {
     type: "select",
     select: {
@@ -75,17 +111,7 @@ function recruitment(value: unknown): Recruitment {
     type: "checkbox",
     checkbox: v.scheduleConfirmed === true,
   };
-  for (const [key, label] of Object.entries({
-    period: "일정 표시",
-    audience: "모집 대상",
-    requirement: "활동 요건",
-    capacity: "모집 인원",
-    schedule: "활동 일정",
-    location: "활동 장소",
-    duration: "활동 기간",
-    fees: "회비 안내",
-    process: "전형 안내",
-  }))
+  for (const [key, label] of Object.entries(recruitmentTexts))
     properties[label] = {
       type: "rich_text",
       rich_text: [{ plain_text: String(v[key] ?? "") }],
@@ -100,7 +126,7 @@ function recruitment(value: unknown): Recruitment {
   };
   properties["지원 링크"] = {
     type: "url",
-    url: v.applicationUrl ? String(v.applicationUrl) : null,
+    url: link,
   };
   try {
     return parseRecruitment({
@@ -109,10 +135,15 @@ function recruitment(value: unknown): Recruitment {
       created_time: "",
       properties,
     });
-  } catch {
+  } catch (e) {
+    const reason = (e as Error).message;
     throw new HttpError(
       400,
-      "모집 기수·일정·필수 문구와 지원 링크를 확인해 주세요.",
+      /reversed/.test(reason)
+        ? "접수 종료는 접수 시작보다 늦어야 해요."
+        : /Invalid recruitment date/.test(reason)
+          ? "접수 시작·종료 날짜를 다시 입력해 주세요."
+          : "모집 기수·일정·필수 문구와 지원 링크를 확인해 주세요.",
     );
   }
 }
@@ -152,6 +183,8 @@ export async function cmsApi(
     }
     if (method === "PUT") {
       const value = recruitment(await readJson());
+      // The editor checks its input before asking the operator to confirm.
+      if (url.searchParams.has("check")) return json(value);
       await db
         .prepare(
           "INSERT INTO free_admin_config(name,value) VALUES('recruitment_validated',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
@@ -317,6 +350,10 @@ export async function cmsApi(
   if (!action && method === "PUT") {
     const input = object(await readJson());
     return json(await store.save(id, Number(input.revision), input.payload));
+  }
+  if (!action && method === "DELETE") {
+    await discardUnsavedEntry(db, id);
+    return json({ removed: true });
   }
   if ((action === "image" || action === "file") && method === "POST") {
     const e = await store.get(id);

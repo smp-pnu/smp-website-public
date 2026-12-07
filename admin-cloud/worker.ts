@@ -88,7 +88,7 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
     try {
       const url = new URL(request.url)
       if (url.protocol !== "https:" || url.origin !== env.ORIGIN)
-        throw new HttpError(403, "허용되지 않은 시험 사이트 주소예요.")
+        throw new HttpError(403, "허용되지 않은 사이트 주소예요.")
       const mutation = !["GET", "HEAD"].includes(request.method)
       if (
         mutation &&
@@ -447,7 +447,7 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
               ? "관리 자료의 무료 저장 한도에 도달했어요. 기존 게시물은 유지됩니다. 불필요한 자료를 정리해 주세요."
               : e instanceof HttpError
               ? e.message
-              : "시험 서버에서 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
+              : "서버에서 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
         },
         cmsLimit ? 413 : e instanceof HttpError ? e.status : 503,
       )

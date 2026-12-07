@@ -102,7 +102,7 @@ export class NoticeStore {
       .bind(n.id, JSON.stringify(n), noticeLimits.count)
       .first()
     if (!saved)
-      throw new HttpError(409, "시험 공지 한도 100개에 도달했어요. 휴지통을 정리해 주세요.")
+      throw new HttpError(409, "공지 한도 100개에 도달했어요. 휴지통을 정리해 주세요.")
     return n
   }
   async change(id: string, input: unknown) {

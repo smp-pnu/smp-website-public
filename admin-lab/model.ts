@@ -23,7 +23,7 @@ export function validateFile(file: Pick<File, "name" | "size" | "type">) {
   if (!/\.pdf$/i.test(file.name)) throw Error("PDF 파일만 추가할 수 있어요.")
   if (file.type && !["application/pdf", "application/octet-stream"].includes(file.type)) throw Error("PDF 형식을 확인해 주세요.")
   if (file.size < 8) throw Error("파일이 비어 있거나 손상됐어요.")
-  if (file.size > limits.fileBytes) throw Error("시험판에서는 PDF 한 개당 32 MB까지 처리해요.")
+  if (file.size > limits.fileBytes) throw Error("PDF는 한 개당 32 MB까지 처리해요.")
 }
 export function checkCapacity(drafts: Draft[], bytes: number) {
   if (drafts.length >= limits.drafts) throw Error("시험 저장 한도 50개에 도달했어요. 휴지통의 불필요한 자료를 정리해 주세요.")

@@ -15,7 +15,9 @@ export function useCmsTask() {
     try {
       return await work();
     } catch (e) {
-      setError((e as Error).message);
+      // An expired login is explained by its own dialog, which keeps this screen.
+      if ((e as { status?: number }).status !== 401)
+        setError((e as Error).message);
     } finally {
       running.current = false;
       setBusy(false);

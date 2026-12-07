@@ -64,6 +64,7 @@ export function RecruitmentEditor({
   };
   const change = (key: string, v: unknown) => {
     setDone(false);
+    setError("");
     setValue((old) => (old ? { ...old, [key]: v } : old));
   };
   return (
@@ -74,30 +75,29 @@ export function RecruitmentEditor({
           <p>검증된 내용으로만 반영하며, 사이트 배포 후 표시됩니다.</p>
         </div>
       </header>
-      {error && (
+      {error && !value && (
         <p className="error-panel" role="alert">
           {error}
         </p>
-      )}
-      {done && (
-        <p className="success-panel" role="status">저장했습니다. 다음 게시 작업에서 반영됩니다.</p>
       )}
       {value ? (
         <form className="recruitment-editor"
           onSubmit={(e) => {
             e.preventDefault();
             void (async () => {
-              if (
-                !(await confirm(
-                  active
-                    ? "공식 모집 안내를 변경할까요?"
-                    : "전환할 모집 안내를 저장할까요?",
-                ))
-              )
-                return;
               setBusy(true);
               setError("");
               try {
+                // Check first: the operator confirms only a change that can be stored.
+                await request("/recruitment?check", "PUT", value);
+                if (
+                  !(await confirm(
+                    active
+                      ? "공식 모집 안내를 변경할까요?"
+                      : "전환할 모집 안내를 저장할까요?",
+                  ))
+                )
+                  return;
                 const saved = await request<Recruitment>(
                   "/recruitment",
                   "PUT",
@@ -170,9 +170,20 @@ export function RecruitmentEditor({
               </label>
             ))}
           </fieldset>
-          <button className="primary" disabled={busy || !dirty}>
-            {busy ? <InlineLoading>저장 중…</InlineLoading> : "모집 안내 저장"}
-          </button>
+          {/* Results sit beside the button, which stays in view on this long form. */}
+          <div className="cms-savebar">
+            {error && (
+              <p className="error-panel" role="alert">
+                {error}
+              </p>
+            )}
+            {done && (
+              <p className="success-panel" role="status">저장했습니다. 다음 게시 작업에서 반영됩니다.</p>
+            )}
+            <button className="primary" disabled={busy || !dirty}>
+              {busy ? <InlineLoading>저장 중…</InlineLoading> : "모집 안내 저장"}
+            </button>
+          </div>
         </form>
       ) : error ? (
         <button className="secondary" onClick={() => setAttempt((n) => n + 1)}>

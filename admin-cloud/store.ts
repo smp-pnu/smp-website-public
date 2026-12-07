@@ -83,7 +83,7 @@ export class CloudStore {
         .bind(key, expires, max)
         .first()
       if (!accepted)
-        throw new HttpError(429, "무료 시험 요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.")
+        throw new HttpError(429, "요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.")
     }
   }
   async get(id: string, ready = true) {
@@ -218,7 +218,7 @@ export class CloudStore {
     if (!row)
       throw new HttpError(
         409,
-        `다른 업로드가 진행 중이거나 시험 저장 한도(${drive ? 500 : 50}개·DB 파일 200MB)에 도달했어요. 중단된 업로드는 30분 뒤 정리 대상이 됩니다.`,
+        `다른 업로드가 진행 중이거나 저장 한도(${drive ? 500 : 50}개·DB 파일 200MB)에 도달했어요. 중단된 업로드는 30분 뒤 정리 대상이 됩니다.`,
       )
     if (row.owner !== owner || row.pdf_bytes !== bytes)
       throw new HttpError(409, "기존 업로드 정보를 확인해 주세요.")
