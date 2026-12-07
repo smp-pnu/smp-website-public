@@ -16,6 +16,15 @@ test('admin deep links retain article, cohort and filtered page context, with bo
  assert.equal(readAdminRoute('#research?entry=https://elsewhere.test').entry,undefined);
  assert.equal(readAdminRoute('#research?filter=unknown').filter,'all');
 });
+test('the dashboard tab and a shortcut filter are part of the address, so a reload keeps them',()=>{
+ assert.equal(adminRouteHash({section:'dashboard',view:'storage'}),'#dashboard?view=storage');
+ assert.equal(readAdminRoute('#dashboard?view=storage').view,'storage');
+ assert.equal(readAdminRoute('#dashboard?view=traffic').view,'traffic');
+ for(const hash of ['#dashboard','#dashboard?view=overview','#dashboard?view=other','#research?view=storage'])assert.equal(readAdminRoute(hash).view,undefined);
+ assert.equal(adminRouteHash({section:'research',view:'storage'}),'#research');
+ assert.equal(adminRouteHash({section:'research',filter:'draft'}),'#research?filter=draft');
+ assert.equal(adminRouteHash({section:'research',filter:'all'}),'#research');
+});
 test('PDF intake returns to research with its filters, even when opened from another menu',()=>{
  const route=readAdminRoute('#research?q=반도체&group=2026-2&filter=draft&page=3&entry='+'a'.repeat(32));
  assert.deepEqual(reportReturnRoute(route,'b'.repeat(32)),{...route,entry:'b'.repeat(32)});

@@ -7,10 +7,10 @@ export function PasskeySignIn({ busy, method, onPhone }: {
 }) {
   return <>
     <button type="submit" className="primary" disabled={busy}>
-      {busy && method === "device" ? <InlineLoading>기기 인증을 기다리고 있어요…</InlineLoading> : "패스키로 로그인"}
+      {busy && method === "device" ? <InlineLoading>기기 인증을 기다리고 있습니다…</InlineLoading> : "패스키로 로그인"}
     </button>
     <button type="button" className="secondary passkey-phone-button" disabled={busy} onClick={onPhone} aria-describedby="passkey-phone-note">
-      {busy && method === "phone" ? <InlineLoading>휴대폰 인증을 기다리고 있어요…</InlineLoading> : <><QrCode size={18} aria-hidden="true"/>휴대폰 QR로 로그인</>}
+      {busy && method === "phone" ? <InlineLoading>휴대폰 인증을 기다리고 있습니다…</InlineLoading> : <><QrCode size={18} aria-hidden="true"/>휴대폰 QR로 로그인</>}
     </button>
     <p id="passkey-phone-note" className="passkey-phone-note">다른 컴퓨터에서는 휴대폰에 저장된 패스키로 인증할 수 있습니다.</p>
     <details className="passkey-phone-help">

@@ -29,7 +29,7 @@
   gap: 9px;
   align-items: center;
   font-size: 12px;
-  color: #737e8a;
+  color: #656f79;
 }
 .file-strip > span {
   min-width: 0;
@@ -40,7 +40,7 @@
 .file-strip small {
   margin-left: auto;
   white-space: nowrap;
-  color: #747f8c;
+  color: #656f7a;
 }
 .editor-tabs {
   padding: 0 32px;
@@ -55,7 +55,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: #828a94;
+  color: #686e76;
   font-size: 12px;
 }
 .editor-tabs button[aria-pressed="true"] {
@@ -94,7 +94,7 @@
 }
 .cover-paper span {
   font-size: 10px;
-  color: #747f8c;
+  color: #656f7a;
 }
 .review-intro h3 {
   font-size: 13px;
@@ -103,12 +103,12 @@
 }
 .review-intro p {
   font-size: 12px;
-  color: #7f8893;
+  color: #676e77;
   margin: 0;
 }
 .review-intro small {
   display: block;
-  color: #9aa1aa;
+  color: #696e74;
   font-size: 12px;
   margin-top: 6px;
 }
@@ -141,7 +141,7 @@ legend {
   color: #59636f;
 }
 .field-grid label small {
-  color: #9ba3ac;
+  color: #696e74;
   font-size: 12px;
   margin-left: 5px;
 }
@@ -161,7 +161,7 @@ legend {
   min-height: 39px;
 }
 .field-grid input::placeholder {
-  color: #a2aab4;
+  color: #696e75;
   font-size: 12px;
 }
 .field-grid input:disabled,
@@ -173,7 +173,7 @@ legend {
   align-items: flex-start;
   gap: 8px;
   font-size: 12px;
-  color: #65707d;
+  color: #646f7c;
   margin: 0 0 17px;
   cursor: pointer;
 }
@@ -183,7 +183,7 @@ legend {
 }
 .check-row small {
   font-size: 12px;
-  color: #737d89;
+  color: #656e79;
   margin-left: 5px;
 }
 .summary-preview {
@@ -195,7 +195,7 @@ legend {
 }
 .summary-preview small {
   font-size: 12px;
-  color: #929ba6;
+  color: #686e76;
 }
 .summary-preview p {
   font-size: 12px;
@@ -207,13 +207,13 @@ legend {
   padding: 17px 0;
 }
 .evidence summary {
-  color: #687888;
+  color: #606f7e;
   font-size: 12px;
   cursor: pointer;
 }
 .evidence summary span {
   margin-left: 6px;
-  color: #727f8b;
+  color: #646f7a;
   font-size: 12px;
 }
 .evidence dl {
@@ -229,18 +229,18 @@ legend {
 .evidence dt small {
   font-size: 12px;
   font-weight: 400;
-  color: #969ea8;
+  color: #686e75;
   margin-left: 6px;
 }
 .evidence dd {
   margin: 5px 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: #76818d;
+  color: #656f79;
 }
 .warnings {
   font-size: 12px;
-  color: #8b6e35;
+  color: #856a33;
   padding: 12px 15px 12px 30px;
   background: #faf7ef;
 }
@@ -255,7 +255,7 @@ legend {
   border-top: 1px solid var(--line);
 }
 .review-actions > span {
-  color: #737d89;
+  color: #656e79;
   font-size: 12px;
 }
 .approval {
@@ -267,7 +267,7 @@ legend {
   display: block;
   margin-top: 13px;
   font-size: 12px;
-  color: #73808c;
+  color: #646f7a;
 }
 .approval .check-row {
   margin-bottom: 12px;
@@ -279,7 +279,7 @@ legend {
   align-items: center;
 }
 .validation {
-  color: #947439;
+  color: #866934;
   font-size: 12px;
   margin-bottom: 14px;
 }
@@ -296,14 +296,14 @@ legend {
 .preview-note {
   padding: 9px 12px;
   background: #f7f3e9;
-  color: #8f784d;
+  color: #806b45;
   font-size: 12px;
   margin-bottom: 24px;
   border-radius: 3px;
 }
 .preview-category {
   font-size: 12px;
-  color: #85909c;
+  color: #666f78;
 }
 .article-preview h1 {
   font-size: 24px;
@@ -312,7 +312,7 @@ legend {
   overflow-wrap: anywhere;
 }
 .article-meta {
-  color: #7f8b98;
+  color: #656f79;
   font-size: 12px;
 }
 .article-tags {
@@ -321,7 +321,7 @@ legend {
 }
 .article-tags span {
   background: #edf1f5;
-  color: #677e92;
+  color: #5c7082;
   border-radius: 3px;
   padding: 3px 7px;
   font-size: 12px;
@@ -330,7 +330,7 @@ legend {
   border-top: 1px solid var(--line);
   padding-top: 18px;
   margin-top: 20px;
-  color: #617384;
+  color: #5e7080;
   font-size: 13px;
 }
 .article-cover {
@@ -341,7 +341,7 @@ legend {
   border: 1px solid var(--line);
 }
 .muted {
-  color: #72808d;
+  color: #636f7b;
   font-size: 12px;
   margin: 12px 0;
 }

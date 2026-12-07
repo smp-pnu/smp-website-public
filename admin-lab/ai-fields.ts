@@ -7,7 +7,7 @@ import { semesterOf, validDate, type Evidence, type Fields } from "./model"
 export const aiFields = ["company", "ticker", "title", "date", "industry", "targetYear", "targetPrice", "upside", "author", "notRated"] as const
 export type AiField = typeof aiFields[number]
 export const aiFieldLabels: Record<AiField, string> = { company: "기업명", ticker: "종목코드", title: "제목", date: "발표일", industry: "업종",
-  targetYear: "목표연도", targetPrice: "목표주가", upside: "상승여력", author: "작성팀", notRated: "Not Rated" }
+  targetYear: "타겟년도", targetPrice: "목표주가", upside: "상승여력", author: "작성팀", notRated: "Not Rated" }
 export type AiCandidate = { field: AiField; value: string; quote: string; page: number }
 export const aiTextLimit = 12_000 // UTF-8 bytes across at most three pages.
 export const compact = (value: string) => value.normalize("NFKC").replace(/\s+/g, "").toLocaleLowerCase()
@@ -105,7 +105,7 @@ export function mergeAiFields(base: { fields: Fields; evidence: Evidence[]; warn
   const industryReport = fields.reportType === "산업분석"
   const identityConflict = industryReport || company && fields.company && normalizeCompany(fields.company) !== normalizeCompany(company.value)
     || ticker && fields.ticker && fields.ticker !== ticker.value
-  if (identityConflict && !industryReport) warnings.push("AI가 찾은 기업 정보와 기존 입력이 달라 기존 값을 유지했어요. 원문을 확인해 주세요.")
+  if (identityConflict && !industryReport) warnings.push("AI가 찾은 기업 정보와 기존 입력이 달라 기존 값을 유지했습니다. 원문을 확인해 주세요.")
   let titled = false
   for (const item of candidates) {
     const { field } = item
@@ -124,7 +124,7 @@ export function mergeAiFields(base: { fields: Fields; evidence: Evidence[]; warn
       if (field === "title") titled = true
       // A price date stands in when the cover prints no publication date. Say so instead of presenting it as certain.
       if (field === "date" && !/발표|작성|발간|발행|date|research|analysis/i.test(item.quote))
-        warnings.push(`발표일을 원문의 ‘${item.quote.slice(0, 40)}’ 표기에서 가져왔어요. 실제 발표일과 다르면 고쳐 주세요.`)
+        warnings.push(`발표일을 원문의 ‘${item.quote.slice(0, 40)}’ 표기에서 가져왔습니다. 실제 발표일과 다르면 고쳐 주세요.`)
     }
     evidence.push({ field, source: "AI 추출 · PDF 근거 확인 · 관리자 검토 필요", excerpt: item.quote, page: item.page })
   }

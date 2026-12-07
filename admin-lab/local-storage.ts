@@ -14,7 +14,7 @@ function database() {
       request.result.onversionchange = () => { request.result.close(); connection = undefined }
       resolve(request.result)
     }
-    request.onerror = () => { connection = undefined; reject(Error("브라우저 저장소를 열 수 없어요. 일반 창에서 다시 시도해 주세요.")) }
+    request.onerror = () => { connection = undefined; reject(Error("브라우저 저장소를 열 수 없습니다. 일반 창에서 다시 시도해 주세요.")) }
     request.onblocked = () => { connection = undefined; reject(Error("다른 시험실 탭을 닫고 다시 열어 주세요.")) }
   })
 }
@@ -48,7 +48,7 @@ export async function insertDraft(draft: Draft, assets: Assets): Promise<Draft> 
       store.add(draft); tx.objectStore("assets").add(assets)
     }
     tx.oncomplete = () => resolve(result)
-    tx.onabort = tx.onerror = () => reject(failure ?? Error("저장하지 못했어요. 브라우저 저장 공간과 설정을 확인해 주세요."))
+    tx.onabort = tx.onerror = () => reject(failure ?? Error("저장하지 못했습니다. 브라우저 저장 공간과 설정을 확인해 주세요."))
   })
 }
 export async function mutateDraft(id: string, expectedRevision: number, update: (draft: Draft) => Draft | null): Promise<void> {
@@ -61,13 +61,13 @@ export async function mutateDraft(id: string, expectedRevision: number, update: 
     request.onsuccess = () => {
       try {
         const current = request.result as Draft | undefined
-        if (!current || current.revision !== expectedRevision) throw Error("다른 탭에서 변경됐어요. 목록을 새로고침한 뒤 다시 확인해 주세요.")
+        if (!current || current.revision !== expectedRevision) throw Error("다른 탭에서 변경됐습니다. 목록을 새로고침한 뒤 다시 확인해 주세요.")
         const next = update(current)
         if (next) store.put(next)
         else { store.delete(id); tx.objectStore("assets").delete(id) }
       } catch (error) { failure = error as Error; tx.abort() }
     }
     tx.oncomplete = () => resolve()
-    tx.onabort = tx.onerror = () => reject(failure ?? Error("변경을 저장하지 못했어요."))
+    tx.onabort = tx.onerror = () => reject(failure ?? Error("변경을 저장하지 못했습니다."))
   })
 }

@@ -47,6 +47,8 @@ export function CloudflareUsage({refresh,compact=false}:{refresh:number;compact?
 }
 export function CloudflareDetails({data}:{data:CloudUsage}) {
   const w=data.workers.value,d=data.storage.value,r=data.rows.value
+  if([data.workers,data.storage,data.rows].every(part=>part.checkedAt===null))
+    return <p className="ops-muted" role="status">아직 사용량을 받지 못했습니다. 다음 자동 수집 후 표시됩니다.</p>
   const slowest=w?.scripts.filter(s=>s.p99Ms!==null).reduce<(typeof w.scripts)[number]|null>((a,s)=>!a||s.p99Ms!>a.p99Ms!?s:a,null)
   return <>
     <div className="cloud-metrics">

@@ -19,7 +19,7 @@ export class LibraryStore {
       items = value.items,
       action = object(value.action)
     if (!Array.isArray(items) || !items.length || items.length > 5)
-      return bad("안전한 파일 보관을 위해 한 번에 5개까지 처리할 수 있어요.")
+      return bad("안전한 파일 보관을 위해 한 번에 5개까지 처리할 수 있습니다.")
     const expected = items.map((item) => {
       const v = object(item)
       if (!idPattern.test(String(v.id)) || !Number.isInteger(v.revision) || Number(v.revision) < 1)
@@ -48,7 +48,7 @@ export class LibraryStore {
       rows.length !== expected.length ||
       rows.some((row) => expected.find((v) => v.id === row.id)?.revision !== row.revision)
     )
-      throw new HttpError(409, "선택한 자료가 변경됐어요. 새로고침해 주세요.")
+      throw new HttpError(409, "선택한 자료가 변경됐습니다. 새로고침해 주세요.")
     const versions = new ReportVersions(this.db, this.now)
     const statements = (
       await Promise.all(

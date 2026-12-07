@@ -1,5 +1,5 @@
 import type { Fields } from "../admin-lab/model"
-import { emptyFields, reportCategories, reviewErrors } from "../admin-lab/model"
+import { emptyFields, reportCategories, reportSummary, reviewErrors } from "../admin-lab/model"
 import type { ContentItem } from "../lib/content-model"
 
 export const publicationLimits = { reports: 500, perRun: 2, perDay: 10, attempts: 3, retryMs: 15 * 60_000, leaseMs: 10 * 60_000, pdfBytes: 32 * 1024 * 1024, pages: 120, assetBytes: 256 * 1024 * 1024, assetFiles: 2000 } as const
@@ -30,7 +30,8 @@ export function publicReport(r: ApprovedReport, rank: number): ContentItem {
   const f = r.fields
   return {
     id: r.id, kind: "research", title: f.title, date: f.date, editedAt: r.approvedAt,
-    summary: f.notRated ? "Not Rated" : [f.targetYear && `목표년도 ${f.targetYear}`, `목표주가 ${f.targetPrice}`, f.upside && `상승여력 ${f.upside}`].filter(Boolean).join(" · "),
+    // The reviewer saw this exact line, and the public page reads its figures back out of it.
+    summary: reportSummary(f),
     company: f.company, ticker: f.ticker, industry: f.industry, semester: f.semester, semesterOrder: rank,
     // The category is what visitors filter by. An activity such as 부증련 still holds a company report.
     author: f.author, reportType: f.reportType === "산업분석" ? "산업분석" : "기업분석", category: f.reportType, categoryColor: "default", pinned: false,

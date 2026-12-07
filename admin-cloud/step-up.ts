@@ -25,6 +25,6 @@ export class StepUp {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new HttpError(403, "기존 패스키로 본인 확인을 먼저 해주세요.")
     const row = await this.db.prepare("DELETE FROM admin_stepups WHERE hash=? AND session=? AND epoch=? AND purpose=? AND expires>? RETURNING hash")
       .bind(await digest(token), await sessionBinding(request), epoch, purpose, this.now).first()
-    if (!row) throw new HttpError(403, "본인 확인이 만료됐거나 이미 사용됐어요. 다시 확인해 주세요.")
+    if (!row) throw new HttpError(403, "본인 확인이 만료됐거나 이미 사용됐습니다. 다시 확인해 주세요.")
   }
 }

@@ -124,7 +124,7 @@ test("AI result cache avoids repeated calls and never stores the full source tex
     const guessed = { ...output, ticker: quote("238500", "현재주가 238,500원"), targetYear: quote("2027", "Equity Research 2026.02.26"), notRated: { value: "", quote: "", page: 0 } }
     const refused = await extractMetadata({ ...input, hash: "c".repeat(64) }, db, { async run() { return { response: "```json\n" + JSON.stringify(guessed) + "\n```" } } }, 100002)
     assert.deepEqual(refused.candidates.map(c => c.field), ["title", "date", "targetPrice", "upside"])
-    assert.match(refused.warning!, /기업명·종목코드·목표연도/); assert.doesNotMatch(refused.warning!, /Not Rated|제목/)
+    assert.match(refused.warning!, /기업명·종목코드·타겟년도/); assert.doesNotMatch(refused.warning!, /Not Rated|제목/)
     const cached = JSON.stringify(sqlite.prepare("SELECT * FROM metadata_extractions").all())
     assert.doesNotMatch(cached, /contact@example.com|현재주가/)
   } finally { sqlite.close() }

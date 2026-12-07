@@ -11,7 +11,7 @@ export async function authBudget(db: Database, path: string, now: number) {
   const reset = (Math.floor(now / 86400000) + 1) * 86400000
   let blocked = closed.get(db)
   if (!blocked) { blocked = new Map(); closed.set(db, blocked) }
-  const deny = (): never => { throw new HttpError(429,"로그인 보호 한도에 도달했어요. 기존 로그인은 계속 사용할 수 있습니다. 잠시 후 다시 시도해 주세요.") }
+  const deny = (): never => { throw new HttpError(429,"로그인 보호 한도에 도달했습니다. 기존 로그인은 계속 사용할 수 있습니다. 잠시 후 다시 시도해 주세요.") }
   if ((blocked.get(lane) ?? 0) > now) deny()
   const row = await db.prepare(`INSERT INTO usage(key,hits,expires) VALUES(?,1,?)
     ON CONFLICT(key) DO UPDATE SET hits=CASE WHEN expires<=? THEN 1 ELSE hits+1 END,

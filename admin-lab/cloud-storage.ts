@@ -44,7 +44,7 @@ export async function insertDraft(
           continue
         }
         throw Error(
-          `${step}: ${error instanceof TypeError ? new ApiConnectionError().message : error instanceof Error ? error.message : "저장하지 못했어요."}`,
+          `${step}: ${error instanceof TypeError ? new ApiConnectionError().message : error instanceof Error ? error.message : "저장하지 못했습니다."}`,
         )
       }
     }
@@ -116,7 +116,7 @@ export async function readAssets(id: string, approved = false): Promise<Assets> 
     !Number.isInteger(manifest.bytes) ||
     manifest.bytes > 32 * 1024 * 1024
   )
-    throw Error("원본 파일 정보를 확인하지 못했어요.")
+    throw Error("원본 파일 정보를 확인하지 못했습니다.")
   const parts: Blob[] = new Array(manifest.parts)
   // Three bounded parallel requests, only after the administrator requests the PDF.
   let next = 0
@@ -133,6 +133,6 @@ export async function readAssets(id: string, approved = false): Promise<Assets> 
     pdf.size !== manifest.bytes ||
     (await fileIdentity(new Uint8Array(await pdf.arrayBuffer()))) !== manifest.hash
   )
-    throw Error("내려받은 PDF 검증에 실패했어요. 다시 시도해 주세요.")
+    throw Error("내려받은 PDF 검증에 실패했습니다. 다시 시도해 주세요.")
   return { id, pdf, cover: await (await api(`${url}/cover`)).blob() }
 }

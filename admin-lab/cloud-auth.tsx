@@ -11,10 +11,10 @@ import { PasskeySignIn } from "./passkey-sign-in"
 import { reauthenticate } from "./reauthenticate"
 import type { PasskeyItem, SecurityControls } from "./security-settings"
 const post = async (path: string, data: unknown = {}) => (await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })).json()
-const message = (error: unknown) => !(error instanceof Error) ? "인증을 마치지 못했어요."
-  : error.name === "NotAllowedError" ? "패스키 인증이 취소됐거나 시간이 지났어요. 다시 시도해 주세요."
+const message = (error: unknown) => !(error instanceof Error) ? "인증을 마치지 못했습니다."
+  : error.name === "NotAllowedError" ? "패스키 인증이 취소됐거나 시간이 지났습니다. 다시 시도해 주세요."
   // The browser reports an authenticator that already holds this account in English.
-  : error.name === "InvalidStateError" ? "이 기기에는 이미 패스키가 등록되어 있어요. 다른 기기를 선택해 주세요."
+  : error.name === "InvalidStateError" ? "이 기기에는 이미 패스키가 등록되어 있습니다. 다른 기기를 선택해 주세요."
   : error.message
 export function CloudAuthGate({ children }: { children: (session: Session, logout: () => Promise<void>, security: SecurityControls) => ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -32,7 +32,8 @@ export function CloudAuthGate({ children }: { children: (session: Session, logou
   // An expired login keeps the console mounted, so unsaved edits survive signing in again.
   const [expired, setExpired] = useState(false)
   const confirm = useConfirmation()
-  const accept = (value: Session | null) => { setApiSession(value); setSession(value); setExpired(false) }
+  // A device name typed on the security page must not reappear in the recovery form after signing out.
+  const accept = (value: Session | null) => { setApiSession(value); setSession(value); setExpired(false); if (!value) setLabel("") }
   useEffect(() => {
     let active = true
     const expire = () => { setError(""); setExpired(true) }
@@ -78,7 +79,7 @@ export function CloudAuthGate({ children }: { children: (session: Session, logou
     const response = await startAuthentication({ optionsJSON })
     accept((await post("/auth/login/verify", { response })).session)
   }
-  if (loading) return <main className="auth-shell"><section className="auth-card"><AdminBrand /><LoadingState label="로그인 상태를 확인하고 있어요…" rows={2}/></section></main>
+  if (loading) return <main className="auth-shell"><section className="auth-card"><AdminBrand /><LoadingState label="로그인 상태를 확인하고 있습니다…" rows={2}/></section></main>
   if (recoveryCode) return <main className="auth-shell"><section className="auth-card">
     <AdminBrand />
     <h1>복구 코드를 보관해 주세요</h1><p>기기 분실 또는 관리자 인수인계에 쓰는 일회용 코드입니다. 이 화면을 닫으면 다시 확인할 수 없으므로 안전한 곳에 보관하세요.</p>
@@ -94,13 +95,13 @@ export function CloudAuthGate({ children }: { children: (session: Session, logou
     onOpen:()=>void run(async()=>setKeys(await (await api("/auth/keys")).json())),
     onRegister:()=>void run(()=>register("add")),
     onRemove:id => void run(async () => {
-      if (!await confirm("이 패스키와 해당 패스키로 로그인한 세션을 해제할까요?")) return
+      if (!await confirm("이 패스키로 로그인한 세션도 함께 해제됩니다.", { title: "패스키를 해제할까요?", acceptLabel: "해제" })) return
       await post("/auth/keys/remove", { id, stepUpToken: await reauthenticate(`key:remove:${id}`) }); setKeys(await (await api("/auth/keys")).json())
       try { await api("/session") } catch { accept(null) }
     })})}</div>
     {expired && <div className="confirm-backdrop"><section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
-      <h2 id="expired-title">로그인이 만료됐어요</h2>
-      <p>작성 중인 내용은 그대로 있어요. 다시 로그인한 뒤 저장해 주세요.</p>
+      <h2 id="expired-title">로그인이 만료됐습니다</h2>
+      <p>작성 중인 내용은 그대로 있습니다. 다시 로그인한 뒤 저장해 주세요.</p>
       {error && <div className="error-panel" role="alert">{error}</div>}
       <div className="button-row">
         <button className="secondary" disabled={busy} onClick={() => accept(null)}>로그인 화면으로</button>
@@ -128,7 +129,7 @@ export function CloudAuthGate({ children }: { children: (session: Session, logou
       <label>기기 이름<input value={label} onChange={e => setLabel(e.target.value)} placeholder="예: 관리자 Mac" required maxLength={60}/></label></>}
       {recover && <p>복구를 완료하면 기존 패스키와 모든 로그인이 해제됩니다. 저장한 리포트는 유지됩니다.</p>}
       {error && <p className="error-panel" role="alert">{error}</p>}
-      {setup || recover ? <button className="primary">{busy ? <InlineLoading>기기 인증을 기다리고 있어요…</InlineLoading> : setup ? "패스키 등록하고 시작" : "새 관리자 패스키 등록"}</button>
+      {setup || recover ? <button className="primary">{busy ? <InlineLoading>기기 인증을 기다리고 있습니다…</InlineLoading> : setup ? "패스키 등록하고 시작" : "새 관리자 패스키 등록"}</button>
         : <PasskeySignIn busy={busy} method={loginMethod} onPhone={() => void run(() => login("phone"))}/>}
     </fieldset></form>
     {!setup && <button className="secondary" disabled={busy} onClick={() => { setRecover(!recover); setToken(""); setError("") }}>{recover ? "로그인으로 돌아가기" : "복구·인수인계"}</button>}

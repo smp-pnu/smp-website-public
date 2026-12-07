@@ -58,7 +58,7 @@ export class ReportVersions {
       .bind(row.id)
       .first<{ provider: string }>()
     if (mode?.provider === "drive" && !upload?.verified)
-      throw new HttpError(409, "Drive 원본 검증이 아직 끝나지 않았어요.")
+      throw new HttpError(409, "Drive 원본 검증이 아직 끝나지 않았습니다.")
     const assetId = crypto.randomUUID()
     const statements = [
       this.db
@@ -154,12 +154,12 @@ export class ReportVersions {
       )
       .bind(id)
       .first<{ data: string; asset_id: string }>()
-    if (!row) throw new HttpError(404, "보관된 승인본이 없거나 휴지통에 있어요.")
+    if (!row) throw new HttpError(404, "보관된 승인본이 없거나 휴지통에 있습니다.")
     const file = await this.db
       .prepare("SELECT * FROM report_files WHERE id=? AND state='ready'")
       .bind(row.asset_id)
       .first<ReportFile>()
-    if (!file) throw new HttpError(503, "승인본 파일을 확인하지 못했어요.")
+    if (!file) throw new HttpError(503, "승인본 파일을 확인하지 못했습니다.")
     return { draft: JSON.parse(row.data) as Draft, file }
   }
   async enrich(drafts: Draft[]) {

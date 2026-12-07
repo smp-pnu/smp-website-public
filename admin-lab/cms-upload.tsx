@@ -39,7 +39,7 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
   },[selected?.id])
   const pending=pendingUploads(lab.drafts,links)
   const discarded=lab.drafts.filter(d=>d.trashedAt&&!linkedUpload(d,links))
-  const canLeave=()=>!dirty||confirm('저장하지 않은 입력을 닫고 이동할까요?')
+  const canLeave=()=>!dirty||confirm('저장하지 않은 입력은 사라집니다.',{title:'저장하지 않고 이동할까요?',acceptLabel:'저장하지 않고 이동',cancelLabel:'계속 편집'})
   const choose=async(id:string|null)=>{if(!busy&&await canLeave())lab.setSelected(id)}
   const ingest=async(files:File[])=>{
     if(busy||checking||!connected||error||!files.length||!await canLeave())return
@@ -84,7 +84,7 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
       {!connected&&!checking&&<button disabled={busy} onClick={()=>setTick(n=>n+1)}><RefreshCw size={14}/>다시 확인</button>}
     </div>
     {error&&<p role="alert" className="error-panel">{error}<button disabled={busy} onClick={()=>setTick(n=>n+1)}>다시 확인</button></p>}
-    {lab.errors.length>0&&<div className="error-panel" role="alert">{lab.errors.map((e,i)=><p key={i}>{e}</p>)}<button disabled={busy} onClick={onStorage}>저장소 연결 확인</button></div>}
+    {lab.errors.length>0&&<div className="error-panel" role="alert">{lab.errors.map((e,i)=><p key={i}>{e}</p>)}{lab.errors.some(e=>/Drive|Google|저장소/.test(e))&&<button disabled={busy} onClick={onStorage}>저장소 연결 확인</button>}</div>}
     {lab.message&&<p className="success-panel" role="status">{lab.message}</p>}
     <label className="check-row"><input type="checkbox" checked={lab.aiEnabled} disabled={busy} onChange={e=>lab.setAiEnabled(e.target.checked)}/>AI로 입력 후보 보완</label>
     <p className="field-help">선택하면 앞 3쪽의 전송 내용을 확인한 뒤 AI를 사용합니다. 원문은 자동으로 공개되지 않습니다.</p>

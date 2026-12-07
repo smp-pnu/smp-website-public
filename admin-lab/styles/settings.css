@@ -53,12 +53,12 @@
 }
 .settings-panel header span {
   font-size: 12px;
-  color: #657383;
+  color: #616f7e;
 }
 .section-description {
   font-size: 12px;
   line-height: 1.85;
-  color: #697582;
+  color: #646f7c;
   margin-bottom: 20px;
 }
 .passkey-list {
@@ -74,7 +74,7 @@
   border-top: 1px solid var(--line);
 }
 .passkey-list li > svg {
-  color: #8192a2;
+  color: #7c8d9c;
 }
 .passkey-list li div {
   flex: 1;
@@ -85,7 +85,7 @@
 }
 .passkey-list li span {
   display: block;
-  color: #657383;
+  color: #616f7e;
   font-size: 12px;
   margin-top: 3px;
 }
@@ -97,7 +97,7 @@
   justify-self: start;
 }
 .field-help {
-  color: #6e7b88;
+  color: #646f7b;
   font-size: 12px;
   line-height: 1.85;
   margin: 10px 0 0;
@@ -112,14 +112,14 @@
   margin-bottom: 19px;
 }
 .handover-steps li::marker {
-  color: #8b9aaa;
+  color: #7e8c9b;
   font-size: 12px;
 }
 .handover-steps strong {
   font-weight: 550;
 }
 .handover-steps p {
-  color: #7e8a97;
+  color: #656f7a;
   font-size: 12px;
   line-height: 1.9;
   margin: 4px 0 0;
@@ -128,7 +128,7 @@
   padding: 13px 0;
   border-top: 1px solid var(--line);
   font-size: 12px;
-  color: #768697;
+  color: #626f7d;
   line-height: 1.85;
 }
 .text-link {
@@ -196,7 +196,7 @@
   display: grid;
   gap: 7px;
   font-size: 12px;
-  color: #647384;
+  color: #606f7f;
 }
 .auth-fields input,
 .recovery-code input {
@@ -210,7 +210,7 @@
 }
 .auth-fields small {
   font-size: 12px;
-  color: #939fab;
+  color: #666f77;
 }
 .auth-fields .error-panel {
   margin: 0;
@@ -230,7 +230,7 @@
 .passkey-phone-help {
   border-top: 1px solid var(--line);
   padding-top: 14px;
-  color: #647384;
+  color: #606f7f;
   font-size: 12px;
   line-height: 1.9;
 }
@@ -263,7 +263,7 @@
   margin: 18px 0 0;
   border-top: 1px solid var(--line);
   font-size: 12px !important;
-  color: #707d8b !important;
+  color: #646f7c !important;
 }
 .auth-note svg {
   flex-shrink: 0;
@@ -306,7 +306,7 @@
 }
 .confirm-dialog p {
   font-size: 13px;
-  color: #778594;
+  color: #636f7c;
   line-height: 1.85;
   margin-bottom: 24px;
 }

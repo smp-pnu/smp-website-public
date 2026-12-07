@@ -5,6 +5,7 @@ import { approveDraft, checkCapacity, editDraft, emptyFields, limits, reportCate
 import { extractFields } from "../admin-lab/extract"
 import { fields as draftFields } from "../admin-server/validation"
 import { publicReport } from "../admin-publication/model"
+import { researchFacts } from "../lib/research-metadata"
 import { fingerprint } from "../admin-lab/pdf"
 import { samplePdf } from "../admin-lab/sample"
 import { adminError } from "../admin-lab/errors"
@@ -117,6 +118,13 @@ test("classification offers the archive's categories; an activity is chosen only
   assert.deepEqual([report("부증련").category, report("부증련").reportType], ["부증련", "기업분석"])
   assert.deepEqual([report("기업분석").category, report("기업분석").reportType], ["기업분석", "기업분석"])
   assert.deepEqual([report("산업분석").category, report("산업분석").reportType], ["산업분석", "산업분석"])
+  // The published summary is the line the reviewer approved, in the form the public page reads back.
+  const rated = { ...complete, notRated: false, targetYear: "2027", targetPrice: "50,000원", upside: "25.0%" }
+  const published = publicReport({ id: "a".repeat(32), revision: 1, approvedAt: now, filename: "report.pdf", pages: 3, bytes: 100, identity: "b".repeat(64), fields: rated }, 1).summary
+  assert.equal(published, reportSummary(rated))
+  assert.equal(published, "타겟년도: 2027 · Target price: 50,000원 · 상승여력: 25.0%")
+  assert.deepEqual(researchFacts(published), { targetYear: "2027", targetPrice: "50,000원", upside: "25.0%", notRated: false })
+  assert.deepEqual(researchFacts(reportSummary({ ...rated, notRated: true, targetPrice: "", upside: "" })), { targetYear: "2027", targetPrice: undefined, upside: undefined, notRated: true })
   assert.equal(semesterOf("2026-06-30"), "2026-1"); assert.equal(semesterOf("2026-07-01"), "2026-2")
   assert.equal(semesterOf("2026-01-20"), "2026-1"); assert.equal(semesterOf("2026-02-31"), "")
 })
@@ -140,5 +148,5 @@ test("admin prototype is isolated from deployment, runtime routes and external c
 test("admin module load errors are actionable across Safari and Chromium without masking PDF errors", () => {
   assert.match(adminError(new TypeError("Importing a module script failed.")), /새로고침/)
   assert.match(adminError(new TypeError("Failed to fetch dynamically imported module: /old.js")), /새로고침/)
-  assert.equal(adminError(new Error("PDF 구조가 손상됐어요.")), "PDF 구조가 손상됐어요.")
+  assert.equal(adminError(new Error("PDF 구조가 손상됐습니다.")), "PDF 구조가 손상됐습니다.")
 })

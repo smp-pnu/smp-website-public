@@ -37,13 +37,13 @@ export class AdminStore {
   rate(key: string, now: number, maximum: number, windowMs: number) {
     this.db.prepare("DELETE FROM rate_limits WHERE until<=?").run(now)
     const row = this.db.prepare("SELECT hits FROM rate_limits WHERE key=?").get(key)
-    if (row && Number(row.hits) >= maximum) throw new HttpError(429, "요청이 많아요. 잠시 후 다시 시도해 주세요.")
+    if (row && Number(row.hits) >= maximum) throw new HttpError(429, "요청이 많습니다. 잠시 후 다시 시도해 주세요.")
     this.db.prepare("INSERT INTO rate_limits(key,hits,until) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1").run(key, now + windowMs)
   }
   list(): Draft[] { return this.db.prepare("SELECT data FROM drafts ORDER BY rowid DESC").all().map(row => JSON.parse(String(row.data))) }
   get(id: string): Draft {
     const row = this.db.prepare("SELECT data FROM drafts WHERE id=?").get(id)
-    if (!row) throw new HttpError(404, "리포트를 찾지 못했어요.")
+    if (!row) throw new HttpError(404, "리포트를 찾지 못했습니다.")
     return JSON.parse(String(row.data))
   }
   findHash(hash: string): Draft | undefined {
@@ -73,7 +73,7 @@ export class AdminStore {
     let deleted = false
     try {
       const draft = this.get(id)
-      if (draft.revision !== revision) throw new HttpError(409, "다른 창에서 변경됐어요. 목록을 새로고침한 뒤 다시 확인해 주세요.")
+      if (draft.revision !== revision) throw new HttpError(409, "다른 창에서 변경됐습니다. 목록을 새로고침한 뒤 다시 확인해 주세요.")
       const change = command(value, draft.pages)
       let next: Draft | null
       try { next = applyCommand(draft, change, new Date().toISOString()) } catch (error) { throw new HttpError(400, (error as Error).message) }
@@ -87,7 +87,7 @@ export class AdminStore {
   asset(id: string, kind: "pdf" | "cover") {
     this.get(id)
     const file = path.join(this.files, id, kind === "pdf" ? "original.pdf" : "cover.webp")
-    if (!existsSync(file)) throw new HttpError(503, "저장된 파일을 확인할 수 없어요. 서버 백업을 확인해 주세요.")
+    if (!existsSync(file)) throw new HttpError(503, "저장된 파일을 확인할 수 없습니다. 서버 백업을 확인해 주세요.")
     return file
   }
 }

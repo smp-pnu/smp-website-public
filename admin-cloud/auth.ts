@@ -17,7 +17,7 @@ const flowCookie = "__Host-smp_auth_flow"
 const userID = new TextEncoder().encode("smp-pdf-admin-trial")
 const username = "smp-admin"
 const digest = (text: string) => sha256(new TextEncoder().encode(text))
-const denied = () => new HttpError(403, "인증을 확인하지 못했어요. 처음부터 다시 시도해 주세요.")
+const denied = () => new HttpError(403, "인증을 확인하지 못했습니다. 처음부터 다시 시도해 주세요.")
 const tokenPattern = /^[a-f0-9]{64}$/
 const responseJSON = (data: unknown, cookies: string[] = []) => {
   const response = Response.json(data)
@@ -74,7 +74,7 @@ export class Passkeys {
     const path = new URL(request.url).pathname, method = request.method
     if (path.startsWith("/api/auth/")) {
       const known = method === "GET" ? ["/api/auth/status","/api/auth/keys"] : method === "POST" ? ["/api/auth/register/options", "/api/auth/register/verify", "/api/auth/login/options", "/api/auth/login/verify", "/api/auth/keys/remove", "/api/auth/reauth/options", "/api/auth/reauth/verify"] : []
-      if (!known.includes(path)) throw new HttpError(404,"요청한 기능이 없어요.")
+      if (!known.includes(path)) throw new HttpError(404,"요청한 기능이 없습니다.")
       await limitAuth(request, this.env.AUTH_LIMITER, this.env.SESSION_SIGNING_KEY!)
       if (path !== "/api/auth/keys") await authBudget(this.env.ADMIN_DB,path,this.now)
     }
@@ -91,7 +91,7 @@ export class Passkeys {
       return responseJSON((await this.env.ADMIN_DB.prepare("SELECT id,label,created FROM admin_credentials ORDER BY created").all()).results)
     }
     if (!path.startsWith("/api/auth/")) return null
-    if (method !== "POST" || !["/api/auth/register/options", "/api/auth/register/verify", "/api/auth/login/options", "/api/auth/login/verify", "/api/auth/keys/remove", "/api/auth/reauth/options", "/api/auth/reauth/verify"].includes(path)) throw new HttpError(404, "요청한 기능이 없어요.")
+    if (method !== "POST" || !["/api/auth/register/options", "/api/auth/register/verify", "/api/auth/login/options", "/api/auth/login/verify", "/api/auth/keys/remove", "/api/auth/reauth/options", "/api/auth/reauth/verify"].includes(path)) throw new HttpError(404, "요청한 기능이 없습니다.")
     const data = object(await body())
     if (path === "/api/auth/reauth/options") {
       await this.authorize(request)
@@ -123,7 +123,7 @@ export class Passkeys {
       }
       else throw denied()
       const existing = (await this.env.ADMIN_DB.prepare("SELECT id FROM admin_credentials").all<{id: string}>()).results ?? []
-      if (mode === "add" && existing.length >= 5) throw new HttpError(409, "패스키는 최대 5개까지 등록할 수 있어요.")
+      if (mode === "add" && existing.length >= 5) throw new HttpError(409, "패스키는 최대 5개까지 등록할 수 있습니다.")
       const options = await generateRegistrationOptions({ rpName: "SMP 관리자", rpID: this.rpID, userName: username, userID, attestationType: "none", supportedAlgorithmIDs: [-7], timeout: 60000,
         authenticatorSelection: { residentKey: "required", userVerification: "required" }, excludeCredentials: mode === "recover" ? [] : existing.map(c => ({ id: c.id })) })
       return responseJSON(options, [await this.flow(String(mode), mode === "add" ? JSON.stringify({ epoch: state, session: await sessionBinding(request) }) : state, options.challenge)])
@@ -187,7 +187,7 @@ export class Passkeys {
       db.prepare("DELETE FROM admin_sessions WHERE subject=?").bind(data.id),
       ...securityEventStatements(db,this.now,"key:remove"),
       db.prepare("DELETE FROM mutation_checks WHERE token=?").bind(check),
-    ]) } catch { throw new HttpError(409, "마지막 패스키이거나 키 목록이 바뀌었어요. 목록을 새로 확인해 주세요.") }
+    ]) } catch { throw new HttpError(409, "마지막 패스키이거나 키 목록이 바뀌었습니다. 목록을 새로 확인해 주세요.") }
     return responseJSON({ ok: true })
   }
 }

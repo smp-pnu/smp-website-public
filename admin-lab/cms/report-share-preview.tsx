@@ -14,7 +14,7 @@ function BannerImage({ url, title }: { url: string; title: string }) {
     {state === "loading" && <div className="report-share-image-status"><InlineLoading>배너 불러오는 중</InlineLoading></div>}
     {state === "error" && <div className="report-share-image-status" role="status">
       <ImageIcon size={24} aria-hidden="true" />
-      <span>배너를 불러오지 못했어요.</span>
+      <span>배너를 불러오지 못했습니다.</span>
       <button type="button" onClick={() => { setState("loading"); setAttempt(n => n + 1); }}>다시 불러오기</button>
     </div>}
   </div>;
@@ -48,7 +48,7 @@ export function ReportSharePreview({ entry, dirty }: { entry: Entry; dirty: bool
       </div>
     </div> : <div className="report-share-empty" role="status">
       <ImageIcon size={28} aria-hidden="true" />
-      <strong>{entry.trashedAt ? "복원한 뒤 게시하면 배너가 준비됩니다." : entry.pending ? "게시 준비가 끝나면 배너가 표시됩니다." : entry.approvedRevision ? "공개 배너 정보를 확인하지 못했어요." : "리포트를 게시하면 자동으로 생성됩니다."}</strong>
+      <strong>{entry.trashedAt ? "복원한 뒤 게시하면 배너가 준비됩니다." : entry.pending ? "게시 준비가 끝나면 배너가 표시됩니다." : entry.approvedRevision ? "공개 배너 정보를 확인하지 못했습니다." : "리포트를 게시하면 자동으로 생성됩니다."}</strong>
       <span>{entry.approvedRevision && !entry.pending && !entry.trashedAt ? "화면을 새로고침한 뒤 다시 확인해 주세요." : "표지·기업명·제목을 사용하며, 별도 이미지 등록은 필요 없습니다."}</span>
     </div>}
   </section>;

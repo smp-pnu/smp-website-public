@@ -21,6 +21,6 @@ export async function prefillAi<T extends { fields: Fields; evidence: Evidence[]
     return { ...base, ...merged }
   } catch {
     signal.throwIfAborted()
-    return { ...base, warnings: [...base.warnings, "AI 입력 보완을 사용하지 못해 기본 추출값으로 등록했어요. 빈 항목은 직접 입력해 주세요."].slice(0, 20) }
+    return { ...base, warnings: [...base.warnings, "AI 입력 보완을 사용하지 못해 기본 추출값으로 등록했습니다. 빈 항목은 직접 입력해 주세요."].slice(0, 20) }
   }
 }

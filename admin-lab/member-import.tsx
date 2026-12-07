@@ -31,7 +31,7 @@ export function MemberImport({ initialGeneration, onClose, onBusy, onDirty, onCo
     setSheets([]);resetPreview()
     setStatus("엑셀을 기기에서 읽는 중")
     const loaded=await readRosterWorkbook(file)
-    if(!loaded.length)throw Error("읽을 수 있는 명단 시트가 없어요.")
+    if(!loaded.length)throw Error("읽을 수 있는 명단 시트가 없습니다.")
     setSheets(loaded);setSheetIndex(0);setFilename(file.name);configure(loaded[0])
     await connectAi(loaded[0],headerRow(loaded[0]))
   })
@@ -40,8 +40,8 @@ export function MemberImport({ initialGeneration, onClose, onBusy, onDirty, onCo
     try {
       const response=await api("/member-import/mapping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reviewed:true,columns})})
       const result=await response.json();setMapping(validateRosterMapping(result.mapping,columns.length));resetPreview()
-      setNote(result.warning??(result.cached?"같은 엑셀 형식의 AI 분석 결과를 재사용했어요.":"AI 열 연결을 적용했어요. 아래 항목을 확인해 주세요."))
-    } catch {setNote("AI 연결을 사용하지 못했어요. 기본 열 연결을 확인하거나 직접 수정해 주세요.")}
+      setNote(result.warning??(result.cached?"같은 엑셀 형식의 AI 분석 결과를 재사용했습니다.":"AI 열 연결을 적용했습니다. 아래 항목을 확인해 주세요."))
+    } catch {setNote("AI 연결을 사용하지 못했습니다. 기본 열 연결을 확인하거나 직접 수정해 주세요.")}
   }
   const analyze=()=>run(async()=>{if(sheet)await connectAi(sheet,header)})
   const prepare=()=>run(async()=>{
@@ -49,11 +49,11 @@ export function MemberImport({ initialGeneration, onClose, onBusy, onDirty, onCo
     if(!sheet||!Number.isInteger(n)||n<1||n>999)throw Error("등록할 기수를 먼저 입력해 주세요.")
     if(mapping.name===null)throw Error("이름에 해당하는 열을 연결해 주세요.")
     const columns=Object.values(mapping).filter(c=>c!==null)
-    if(new Set(columns).size!==columns.length)throw Error("같은 엑셀 열이 여러 항목에 연결되어 있어요. 항목별로 다른 열을 선택해 주세요.")
+    if(new Set(columns).size!==columns.length)throw Error("같은 엑셀 열이 여러 항목에 연결되어 있습니다. 항목별로 다른 열을 선택해 주세요.")
     setStatus("기존 명단과 중복을 확인하는 중")
     const result=await(await api(`/cms/member-import?generation=${n}`)).json()
     const people=rosterCandidates(sheet,header,mapping,n)
-    if(!people.length)throw Error("이름이 있는 행을 찾지 못했어요. 제목 행과 이름 열을 확인해 주세요.")
+    if(!people.length)throw Error("이름이 있는 행을 찾지 못했습니다. 제목 행과 이름 열을 확인해 주세요.")
     setExisting(result.items);setCandidates(people);setPreviewPage(1);batchId.current=crypto.randomUUID()
   })
   const save=async()=>{
@@ -96,7 +96,7 @@ export function MemberImport({ initialGeneration, onClose, onBusy, onDirty, onCo
     </fieldset>
     {candidates.length>0&&<section className="roster-review">
       <header><div><h2>{generation}기 · 등록할 명단 확인</h2><p>{candidates.length}행 중 {selected.length}명 선택 · 중복 {duplicates.size}행 제외</p></div><button className="primary" disabled={busy||!selected.length||selected.length>100} onClick={()=>void save()}>{selected.length}명 초안 등록</button></header>
-      {selected.length>100&&<p className="error-panel">한 번에 최대 100명까지 선택할 수 있어요.</p>}
+      {selected.length>100&&<p className="error-panel">한 번에 최대 100명까지 선택할 수 있습니다.</p>}
       <p className="field-help">같은 기수의 같은 이름은 기존 명단과 휴지통까지 확인합니다. 동명이인은 기존 명단에서 개별 확인해 주세요. 미수료·탈퇴 표시는 기본 선택에서 제외하며, 등록 전에 값을 직접 수정할 수 있습니다.</p>
       <div className="roster-table"><table><thead><tr><th><input type="checkbox" aria-label="중복·미수료 표시를 제외하고 전체 선택" disabled={busy} checked={candidates.some(bulkEligible)&&candidates.filter(bulkEligible).every(c=>c.selected)} onChange={e=>setCandidates(all=>all.map(c=>({...c,selected:bulkEligible(c)&&e.target.checked})))}/></th><th>원본 행</th><th>이름</th><th>학과</th><th>학번</th><th>직책</th><th>확인 사항</th></tr></thead><tbody>{visible.map(c=><tr key={c.row} className={eligible(c)?"":"roster-excluded"}>
         <td><input type="checkbox" aria-label={`${c.row}행 ${c.name} 선택`} disabled={busy||!eligible(c)} checked={c.selected&&eligible(c)} onChange={e=>setCandidates(all=>all.map(p=>p.row===c.row?{...p,selected:e.target.checked}:p))}/></td><td>{c.row}</td>

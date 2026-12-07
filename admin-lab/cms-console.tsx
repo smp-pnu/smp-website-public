@@ -19,14 +19,13 @@ import { StorageSettings } from "./storage-settings";
 import { ReportRanking } from "./analytics/report-ranking";
 import type { SiteRange } from "./site-model";
 import type { RankingMetric } from "./analytics/report-insights";
-import { OperationsDashboard } from "./operations-dashboard";
+import { OperationsDashboard, type OperationsView } from "./operations-dashboard";
 import { MemberImport } from "./member-import";
 import { MemberCohorts } from "./member-cohorts";
 import { CmsUpload } from "./cms-upload";
 import {
   readAdminRoute,
   writeAdminRoute,
-  writeAdminSection,
   saveUploadReturn,
   readUploadReturn,
   clearUploadReturn,
@@ -52,6 +51,7 @@ export function CmsConsole({
     [group, setGroup] = useState(initialRoute.current.group),
     [filter, setFilter] = useState(initialRoute.current.filter),
     [page, setPage] = useState(initialRoute.current.page);
+  const [dashboardView, setDashboardView] = useState<OperationsView>(initialRoute.current.view ?? "overview");
   const [insightOptions,setInsightOptions] = useState<{range:SiteRange;metric:RankingMetric}>({range:initialRoute.current.range??7,metric:initialRoute.current.metric??"views"});
   const { busy, setBusy, error, setError, message, setMessage, running, run } =
     useCmsTask();
@@ -132,7 +132,7 @@ export function CmsConsole({
     !navigationBusy &&
     !running.current &&
     (!dirty ||
-      (await confirm("저장하지 않은 변경·가져오기 내용을 닫고 이동할까요?")));
+      (await confirm("저장하지 않은 변경·가져오기 내용은 사라집니다.", { title: "저장하지 않고 이동할까요?", acceptLabel: "저장하지 않고 이동", cancelLabel: "계속 편집" })));
   const go = async (
     next: typeof section,
     state = "all",
@@ -147,7 +147,9 @@ export function CmsConsole({
     }
     setSection(next);
     setInsightOptions({range:7,metric:"views"});
-    if (push) writeAdminSection(next);
+    setDashboardView("overview");
+    // The filter a shortcut opens (e.g. 초안 확인) must survive a reload.
+    if (push) writeAdminRoute({ section: next, filter: state });
     setChildDirty(false);
     cohortOverview.current = { query: "", filter: state };
     setMemberImportOpen(false);
@@ -165,6 +167,7 @@ export function CmsConsole({
     setGroup(route.group);
     setPage(route.page);
     setInsightOptions({range:route.range??7,metric:route.metric??"views"});
+    setDashboardView(route.view ?? "overview");
     if (route.entry)
       await run(() =>
         editor.load(route.entry!, route.section as Entry["kind"]),
@@ -184,7 +187,9 @@ export function CmsConsole({
     if (patch.page !== undefined) setPage(patch.page);
     setError("");
     setMessage("");
-    writeAdminRoute({ ...listRoute, ...patch }, true);
+    // Typing and filtering refine one view; turning a page is a step Back returns from.
+    const paging = patch.page !== undefined && Object.keys(patch).length === 1;
+    writeAdminRoute({ ...listRoute, ...patch }, !paging);
   };
   const openUpload = async (target?: string) => {
     const title =
@@ -344,6 +349,11 @@ export function CmsConsole({
       )}
       {section === "dashboard" ? (
         <OperationsDashboard
+          view={dashboardView}
+          onView={(view) => {
+            setDashboardView(view);
+            writeAdminRoute({ section: "dashboard", ...(view === "overview" ? {} : { view }) }, true);
+          }}
           onNavigate={(kind, state) => void go(kind, state)}
           onStorage={() => void go("storage")}
           onUpload={() => void openUpload()}

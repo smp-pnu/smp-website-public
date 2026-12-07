@@ -14,5 +14,5 @@ export async function encodePdfCover(canvas: CoverCanvas, signal: AbortSignal): 
       if (blob.size > 0 && blob.size <= coverLimit) return blob
     }
   }
-  throw Error("1 MB 이하 표지를 만들지 못했어요. PDF를 최적화하거나 다른 브라우저에서 다시 시도해 주세요.")
+  throw Error("1 MB 이하 표지를 만들지 못했습니다. PDF를 최적화하거나 다른 브라우저에서 다시 시도해 주세요.")
 }

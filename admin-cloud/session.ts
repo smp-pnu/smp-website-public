@@ -44,12 +44,12 @@ export class Sessions {
     const token = cookie(request, cookieName)
     if (!validToken.test(token)) throw new HttpError(401, "관리자 로그인이 필요합니다.")
     const [id, signature] = token.split(".")
-    if (!equal(signature, await sign(this.env.SESSION_SIGNING_KEY, `session:${id}`))) throw new HttpError(401, "로그인 인증을 확인하지 못했어요.")
+    if (!equal(signature, await sign(this.env.SESSION_SIGNING_KEY, `session:${id}`))) throw new HttpError(401, "로그인 인증을 확인하지 못했습니다.")
     const hash = await sha256(new TextEncoder().encode(id))
     const row = await this.env.ADMIN_DB.prepare("SELECT * FROM admin_sessions WHERE hash=? AND EXISTS(SELECT 1 FROM admin_credentials WHERE id=admin_sessions.subject)").bind(hash).first<Row>()
     // Keep honoring shorter deadlines on previously issued sessions. New ones
     // store the same absolute deadline in both columns, without heartbeat writes.
-    if (!row || row.expires <= this.now || row.idle_expires <= this.now) throw new HttpError(401, "로그인이 만료됐어요. 다시 로그인해 주세요.")
+    if (!row || row.expires <= this.now || row.idle_expires <= this.now) throw new HttpError(401, "로그인이 만료됐습니다. 다시 로그인해 주세요.")
     return { username: row.username, csrf: await sign(this.env.SESSION_SIGNING_KEY, `csrf:${id}`) }
   }
   async logout(request: Request) {

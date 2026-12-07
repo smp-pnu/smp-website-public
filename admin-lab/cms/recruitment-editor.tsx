@@ -92,9 +92,10 @@ export function RecruitmentEditor({
                 await request("/recruitment?check", "PUT", value);
                 if (
                   !(await confirm(
+                    active ? "저장하면 다음 게시 작업에서 공식 사이트에 반영됩니다." : "아직 공식 사이트는 바뀌지 않습니다.",
                     active
-                      ? "공식 모집 안내를 변경할까요?"
-                      : "전환할 모집 안내를 저장할까요?",
+                      ? { title: "공식 모집 안내를 변경할까요?", acceptLabel: "변경" }
+                      : { title: "전환할 모집 안내를 저장할까요?", acceptLabel: "저장" },
                   ))
                 )
                   return;

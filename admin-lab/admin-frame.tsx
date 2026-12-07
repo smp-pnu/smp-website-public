@@ -100,7 +100,7 @@ export function AdminFrame({
         <button className="mobile-menu-toggle" aria-label={menuOpen ? "관리 메뉴 닫기" : "관리 메뉴 열기"} aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={() => setMenuOpen((open) => !open)}>
           {menuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-        <nav id="admin-navigation" aria-label="관리 메뉴">
+        <nav id="admin-navigation" aria-label="관리 메뉴" onClick={(event) => { if ((event.target as HTMLElement).closest("button")) setMenuOpen(false) }}>
           {onDashboard && (
             <button
               className={active === "dashboard" ? "active" : ""}

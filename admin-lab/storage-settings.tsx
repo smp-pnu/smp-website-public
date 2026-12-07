@@ -61,6 +61,7 @@ export function StorageSettings({
     if (busy) return
     setBusy(true)
     setError("")
+    setMessage("")
     try {
       await work()
       await refresh()
@@ -174,7 +175,7 @@ export function StorageSettings({
                       ).json()
                       const target = new URL(url)
                       if (target.origin !== "https://accounts.google.com")
-                        throw Error("Google 연결 주소를 확인하지 못했어요.")
+                        throw Error("Google 연결 주소를 확인하지 못했습니다.")
                       window.location.assign(target.href)
                     })
                   }
@@ -262,7 +263,11 @@ export function StorageSettings({
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  await api("/storage/maintenance", { method: "POST" })
+                  const result: { removed: number; failed: number } = await (await api("/storage/maintenance", { method: "POST" })).json()
+                  // The counts above refresh too, but an unchanged number looks like a dead button.
+                  setMessage(result.removed || result.failed
+                    ? `파일 ${result.removed}개를 정리했습니다.${result.failed ? ` ${result.failed}개는 정리하지 못해 다시 시도합니다.` : ""}`
+                    : "정리 상태를 확인했습니다. 지금 정리할 파일은 없습니다.")
                 })
               }
             >

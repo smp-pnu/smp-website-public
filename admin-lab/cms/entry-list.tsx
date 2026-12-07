@@ -92,11 +92,15 @@ export function EntryList({
               ? <InlineLoading>자료를 불러오는 중…</InlineLoading>
               : loadError
                 ? "목록을 불러오지 못했습니다."
-                : `${data.total.toLocaleString()}건`}{" "}
-            ·{" "}
-            {section === "members"
-              ? "회장 → 부회장 → 기장 → 가나다순으로 표시됩니다."
-              : "드래그한 항목을 삽입선에 놓아 순서를 바꿉니다."}
+                : `${data.total.toLocaleString()}건`}
+            {/* An ordering hint only helps where there is something to order. */}
+            {data.items.length < 2
+              ? ""
+              : section === "members"
+                ? " · 회장 → 부회장 → 기장 → 가나다순으로 표시됩니다."
+                : filter !== "trash"
+                  ? " · 드래그한 항목을 삽입선에 놓아 순서를 바꿉니다."
+                  : ""}
           </p>
         </div>
         <div className="cms-import-actions">

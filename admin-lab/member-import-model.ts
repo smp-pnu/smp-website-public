@@ -75,7 +75,9 @@ export function studentYear(value: string) {
 }
 export function rosterRoles(value: string): MemberRole[] {
   const words = cleanRosterText(value).split(/[\s,·/;|()]+/)
-  return (["회장", "부회장", "기장"] as const).filter(r => words.includes(r))
+  const roles = (["회장", "부회장", "기장"] as const).filter(r => words.includes(r))
+  // A cell naming both is not one person's post; leave it for the reviewer ("직책 확인 필요").
+  return roles.includes("회장") && roles.includes("부회장") ? [] : roles
 }
 export function validMemberName(value: string) {
   return /^[가-힣A-Za-z][가-힣A-Za-z .·'’-]{1,49}$/.test(value) && !/^(?:이름|성명|회원명|합계|총계|회장단|리서치팀|신입팀|name|total)$/i.test(value)

@@ -18,9 +18,9 @@ export function createAdminApplication(options: { root: string; origin: string; 
   let uploadBusy = false
   async function route(request: Request): Promise<Response> {
     const url = new URL(request.url)
-    if (url.origin !== origin.origin || (request.headers.has("host") && request.headers.get("host") !== origin.host)) throw new HttpError(403, "허용되지 않은 서버 주소예요.")
+    if (url.origin !== origin.origin || (request.headers.has("host") && request.headers.get("host") !== origin.host)) throw new HttpError(403, "허용되지 않은 서버 주소입니다.")
     if (!["GET", "HEAD"].includes(request.method)) {
-      if (request.headers.get("origin") !== origin.origin || request.headers.get("sec-fetch-site") === "cross-site") throw new HttpError(403, "다른 출처의 요청은 허용하지 않아요.")
+      if (request.headers.get("origin") !== origin.origin || request.headers.get("sec-fetch-site") === "cross-site") throw new HttpError(403, "다른 출처의 요청은 허용하지 않습니다.")
     }
     if (url.pathname === "/api/session" && request.method === "GET") {
       const session = auth.session(request, false)
@@ -37,7 +37,7 @@ export function createAdminApplication(options: { root: string; origin: string; 
       if (url.pathname === "/api/drafts") {
         if (request.method === "GET") return json(store.list())
         if (request.method === "POST") {
-          if (uploadBusy) throw new HttpError(429, "다른 PDF를 검증 중이에요. 완료 후 다시 시도해 주세요.")
+          if (uploadBusy) throw new HttpError(429, "다른 PDF를 검증 중입니다. 완료 후 다시 시도해 주세요.")
           uploadBusy = true
           try {
             const input = await validateUpload(request)
@@ -64,18 +64,18 @@ export function createAdminApplication(options: { root: string; origin: string; 
           store.change(id, Number(input.revision), input.command); return json({ ok: true })
         }
       }
-      throw new HttpError(404, "요청한 기능이 없어요.")
+      throw new HttpError(404, "요청한 기능이 없습니다.")
     }
-    if (!["GET", "HEAD"].includes(request.method) || !options.staticRoot) throw new HttpError(404, "페이지를 찾지 못했어요.")
+    if (!["GET", "HEAD"].includes(request.method) || !options.staticRoot) throw new HttpError(404, "페이지를 찾지 못했습니다.")
     let relative: string
-    try { relative = decodeURIComponent(url.pathname).replace(/^\/+/, "") } catch { throw new HttpError(400, "잘못된 주소예요.") }
-    if (relative.includes("\\") || relative.split("/").some(part => part.startsWith(".")) || relative.includes("\0")) throw new HttpError(404, "페이지를 찾지 못했어요.")
+    try { relative = decodeURIComponent(url.pathname).replace(/^\/+/, "") } catch { throw new HttpError(400, "잘못된 주소입니다.") }
+    if (relative.includes("\\") || relative.split("/").some(part => part.startsWith(".")) || relative.includes("\0")) throw new HttpError(404, "페이지를 찾지 못했습니다.")
     const root = path.resolve(options.staticRoot)
     let file = path.join(root, relative || "index.html")
-    if (!file.startsWith(root + path.sep)) throw new HttpError(404, "페이지를 찾지 못했어요.")
+    if (!file.startsWith(root + path.sep)) throw new HttpError(404, "페이지를 찾지 못했습니다.")
     const mime: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".wasm": "application/wasm", ".bcmap": "application/octet-stream", ".ttf": "font/ttf", ".pfb": "application/octet-stream" }
     let data: Buffer
-    try { data = await readFile(file) } catch { throw new HttpError(404, "페이지를 찾지 못했어요.") }
+    try { data = await readFile(file) } catch { throw new HttpError(404, "페이지를 찾지 못했습니다.") }
     return new Response(request.method === "HEAD" ? null : new Uint8Array(data), { headers: { "Content-Type": mime[path.extname(file)] ?? "application/octet-stream" } })
   }
   return { store, close: () => store.close(), async handle(request: Request) {
@@ -83,7 +83,7 @@ export function createAdminApplication(options: { root: string; origin: string; 
     try { response = await route(request) }
     catch (error) {
       if (!(error instanceof HttpError)) console.error("Admin trial request failed", error instanceof Error ? error.name : "UnknownError")
-      response = json({ error: error instanceof HttpError ? error.message : "서버에서 처리하지 못했어요. 잠시 후 다시 시도해 주세요." }, error instanceof HttpError ? error.status : 500)
+      response = json({ error: error instanceof HttpError ? error.message : "서버에서 처리하지 못했습니다. 잠시 후 다시 시도해 주세요." }, error instanceof HttpError ? error.status : 500)
     }
     for (const [name, value] of Object.entries(securityHeaders)) response.headers.set(name, value)
     return response

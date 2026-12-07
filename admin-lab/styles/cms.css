@@ -147,7 +147,7 @@
   align-items: center;
   margin-bottom: 10px;
   font-size: 12px;
-  color: #667085;
+  color: #646e83;
 }
 .cms-edit-block header span {
   display: flex;
@@ -243,7 +243,7 @@
 }
 .cms-title-button + small {
   display: block;
-  color: #667085;
+  color: #646e83;
   margin-top: 5px;
 }
 .cms-pagination {
@@ -335,7 +335,7 @@
 .cms-page-gap {
   width: 16px;
   text-align: center;
-  color: #7b8591;
+  color: #666e78;
 }
 .list-footer .cms-pagination {
   padding: 0;
@@ -343,7 +343,7 @@
 }
 .cms-selection-hint {
   font-size: 12px;
-  color: #667085;
+  color: #646e83;
   margin: 0 0 14px;
 }
 .cms-bulk-bar {
@@ -370,7 +370,7 @@
 }
 .cms-selection-count span {
   font-size: 12px;
-  color: #637487;
+  color: #5f6f82;
 }
 .cms-bulk-bar progress {
   max-width: 130px;
@@ -378,6 +378,9 @@
 }
 .cms-bulk-bar .cms-actions {
   gap: 8px;
+}
+.cms-bulk-bar .cms-actions button {
+  white-space: nowrap;
 }
 .cms-bulk-bar .danger {
   color: #a63732;
@@ -418,6 +421,8 @@
     padding: 12px;
   }
   .cms-bulk-bar .cms-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
   .cms-pagination {
@@ -497,7 +502,7 @@
   margin: 14px 0 8px;
 }
 .pdf-upload-zone > p {
-  color: #637385;
+  color: #606f80;
   line-height: 1.7;
 }
 .pdf-upload-zone > .primary {
@@ -520,7 +525,7 @@
 }
 .upload-pending h2 small {
   font-weight: 400;
-  color: #667085;
+  color: #646e83;
 }
 .upload-pending ul {
   list-style: none;
@@ -542,7 +547,7 @@
 }
 .upload-pending li small {
   display: block;
-  color: #667085;
+  color: #646e83;
   margin-top: 6px;
 }
 /* Row actions stay together, so they wrap below the title as one group. */
@@ -684,6 +689,10 @@
 .awards-year-heading h2 { margin: 0; font-size: 16px; font-weight: 650; }
 .awards-year-heading h2 small { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .awards-year-heading > span { display: flex; flex-wrap: wrap; gap: 8px; }
+.awards-year-heading h2 .awards-year-toggle { min-height: 32px; padding: 4px 8px 4px 0; border: 0; background: none; color: inherit; font: inherit; gap: 6px; }
+.awards-year-toggle svg { transition: transform 0.15s; }
+.awards-year-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .awards-year-toggle svg { transition: none; } }
 .awards-year .award-row { grid-column: 1 / -1; margin: 0; }
 .award-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
 .award-fields .award-title { min-width: 0; }

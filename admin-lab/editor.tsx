@@ -32,7 +32,7 @@ const labels: Record<keyof Fields, string> = {
   author: "작성자 · 팀",
   industry: "업종",
   reportType: "리포트 분류",
-  targetYear: "목표연도",
+  targetYear: "타겟년도",
   targetPrice: "목표주가",
   upside: "상승여력",
   notRated: "Not Rated",
@@ -92,7 +92,7 @@ export function DraftEditor({
     try {
       await work()
     } catch (e) {
-      setError(e instanceof Error ? e.message : "변경에 실패했어요.")
+      setError(e instanceof Error ? e.message : "변경에 실패했습니다.")
     } finally {
       setBusy(false)
     }
@@ -154,7 +154,8 @@ export function DraftEditor({
                 if (
                   file &&
                   (await confirm(
-                    "PDF와 표지를 새 파일로 교체할까요? 기존 제목·분류·순서는 유지합니다. 이전 승인본은 보관하며, 새 원문을 검토한 후 다시 승인할 수 있습니다.",
+                    "기존 제목·분류·순서는 유지합니다. 이전에 승인한 PDF는 보관하며, 새 원문을 검토한 후 다시 승인할 수 있습니다.",
+                    { title: "PDF와 표지를 새 파일로 교체할까요?", acceptLabel: "교체" },
                   ))
                 )
                   void action(() => onReplace(draft, file))
@@ -318,7 +319,7 @@ export function DraftEditor({
               자동 입력 근거와 확인 사항 <span>{draft.evidence.length}개 근거</span>
             </summary>
             <p className="muted">
-              업로드 시점의 추출 기록입니다. 이후 직접 수정한 값은 이 기록과 다를 수 있어요.
+              업로드 시점의 추출 기록입니다. 이후 직접 수정한 값은 이 기록과 다를 수 있습니다.
             </p>
             {draft.warnings.length > 0 && (
               <ul className="warnings">
@@ -349,7 +350,8 @@ export function DraftEditor({
                 onClick={async () => {
                   if (
                     await confirm(
-                      "직접 수정한 입력값을 PDF에서 다시 추출한 후보로 바꿀까요? 입력 승인도 해제됩니다. 원본 PDF와 표지는 유지됩니다.",
+                      "직접 수정한 입력값을 PDF에서 다시 추출한 후보로 바꿉니다. 입력 승인도 해제됩니다. 원본 PDF와 표지는 유지됩니다.",
+                      { title: "입력 후보를 다시 추출할까요?", acceptLabel: "다시 추출" },
                     )
                   )
                     void action(() => onReanalyze(draft))
@@ -398,8 +400,9 @@ export function DraftEditor({
                   if (
                     await confirm(
                       cloudMode
-                        ? "초안을 영구 삭제할까요? 파일은 30일 보류 후 다른 참조가 없을 때 정리합니다."
-                        : `${storageLabel}에서 PDF와 초안을 영구 삭제할까요?`,
+                        ? "초안을 영구 삭제합니다. 복원할 수 없으며, 파일은 30일 보류 후 다른 참조가 없을 때 정리합니다."
+                        : `${storageLabel}에서 PDF와 초안을 영구 삭제합니다. 복원할 수 없습니다.`,
+                      { title: "영구 삭제할까요?", acceptLabel: "영구 삭제" },
                     )
                   )
                     void action(() => onRemove(draft))
@@ -413,7 +416,7 @@ export function DraftEditor({
           <>
             {approved && !dirty ? (
               <p className="approved-message">
-                <Check size={17} /> 이 버전은 입력 승인을 완료했어요. 게시 관리에서 공개할 수 있습니다.
+                <Check size={17} /> 이 버전은 입력 승인을 완료했습니다. 게시 관리에서 공개할 수 있습니다.
               </p>
             ) : (
               <>
@@ -424,7 +427,7 @@ export function DraftEditor({
                     disabled={dirty || busy || missing.length > 0}
                     onChange={(e) => setReviewed(e.target.checked)}
                   />
-                  <span>PDF 원문과 입력 내용을 확인했어요.</span>
+                  <span>PDF 원문과 입력 내용을 확인했습니다.</span>
                 </label>
                 {missing.length > 0 && (
                   <p className="validation" role="status">
@@ -449,7 +452,7 @@ export function DraftEditor({
                 title="휴지통으로 이동"
                 disabled={busy}
                 onClick={async () => {
-                  if (!dirty || (await confirm("저장하지 않은 변경을 버리고 휴지통으로 옮길까요?")))
+                  if (!dirty || (await confirm("저장하지 않은 변경은 사라집니다.", { title: "휴지통으로 옮길까요?", acceptLabel: "휴지통으로 이동" })))
                     void action(() => onTrash(draft, true))
                 }}
               >

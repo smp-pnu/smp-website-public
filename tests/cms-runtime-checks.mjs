@@ -111,7 +111,7 @@ export async function checkCmsManagement({call,cms,mf,origin,jar,csrf,device}) {
   const draftOf=async id=>(await(await call(`/api/cms/entry/${id}`)).json())
   for(const [id,patch,pattern] of [
     [savedOnce.id,{title:'   '},/제목/],[savedOnce.id,{date:''},/게시일/],[savedOnce.id,{author:'가'.repeat(151)},/작성자/],
-    [publishedAtOnce.id,{name:''},/이름/],[publishedAtOnce.id,{generation:0},/기수/],[publishedAtOnce.id,{roles:['총무']},/직책/],
+    [publishedAtOnce.id,{name:''},/이름/],[publishedAtOnce.id,{generation:0},/기수/],[publishedAtOnce.id,{roles:['총무']},/직책/],[publishedAtOnce.id,{roles:['회장','부회장']},/회장과 부회장/],
   ]){
     const entry=await draftOf(id),r=await refused(`/api/cms/entry/${id}`,'PUT',{revision:entry.revision,payload:{...entry.draft,item:{...entry.draft.item,...patch}}})
     assert.equal(r.status,400);assert.match(r.error,pattern);assert.equal((await draftOf(id)).revision,entry.revision)

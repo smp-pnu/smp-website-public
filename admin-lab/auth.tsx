@@ -18,14 +18,14 @@ export function AuthGate({ children }: { children: (session: Session, logout: ()
     void api("/session").then(r => r.json()).then(data => {
       if (active) { setApiSession(data.session); setSession(data.session); setSetup(data.setupRequired) }
     }).catch(e => { if (active) setError(e.message) }).finally(() => { if (active) setLoading(false) })
-    const expired = () => { setApiSession(null); setSession(null); setError("세션이 만료됐어요. 다시 로그인해 주세요.") }
+    const expired = () => { setApiSession(null); setSession(null); setError("세션이 만료됐습니다. 다시 로그인해 주세요.") }
     window.addEventListener("admin-session-expired", expired)
     return () => { active = false; window.removeEventListener("admin-session-expired", expired) }
   }, [])
   const logout = async () => {
     await api("/logout", { method: "POST" }); setApiSession(null); setSession(null); setError(""); setPassword("")
   }
-  if (loading) return <main className="auth-shell"><section className="auth-card"><AdminBrand /><LoadingState label="로그인 상태를 확인하고 있어요…" rows={2}/></section></main>
+  if (loading) return <main className="auth-shell"><section className="auth-card"><AdminBrand /><LoadingState label="로그인 상태를 확인하고 있습니다…" rows={2}/></section></main>
   if (session) return children(session, logout)
   return <main className="auth-shell"><section className="auth-card">
     <AdminBrand />
@@ -34,12 +34,12 @@ export function AuthGate({ children }: { children: (session: Session, logout: ()
     <form onSubmit={async e => {
       e.preventDefault(); if (busy) return
       setError("")
-      if (setup && password !== repeat) { setError("비밀번호 확인이 일치하지 않아요."); return }
+      if (setup && password !== repeat) { setError("비밀번호 확인이 일치하지 않습니다."); return }
       setBusy(true)
       try {
         const next = await (await api(setup ? "/setup" : "/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password, ...(setup ? { setupKey } : {}) }) })).json()
         setApiSession(next); setSession(next); setSetup(false); setPassword(""); setRepeat(""); setSetupKey("")
-      } catch (e) { setError(e instanceof Error ? e.message : "로그인하지 못했어요.") }
+      } catch (e) { setError(e instanceof Error ? e.message : "로그인하지 못했습니다.") }
       finally { setBusy(false) }
     }}>
       <fieldset disabled={busy} className="auth-fields">

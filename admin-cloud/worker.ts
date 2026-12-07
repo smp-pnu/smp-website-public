@@ -50,9 +50,9 @@ export const headers = {
 }
 async function bodyBytes(request: Request, max: number) {
   if (Number(request.headers.get("content-length") ?? 0) > max)
-    throw new HttpError(413, "전송 크기가 너무 커요.")
+    throw new HttpError(413, "전송 크기가 너무 큽니다.")
   const reader = request.body?.getReader()
-  if (!reader) throw new HttpError(400, "전송 내용이 없어요.")
+  if (!reader) throw new HttpError(400, "전송 내용이 없습니다.")
   const parts: Uint8Array[] = []
   let bytes = 0
   try {
@@ -62,7 +62,7 @@ async function bodyBytes(request: Request, max: number) {
       bytes += value.value.byteLength
       if (bytes > max) {
         await reader.cancel()
-        throw new HttpError(413, "전송 크기가 너무 커요.")
+        throw new HttpError(413, "전송 크기가 너무 큽니다.")
       }
       parts.push(value.value)
     }
@@ -73,7 +73,7 @@ async function bodyBytes(request: Request, max: number) {
 }
 async function jsonBody(request: Request, max = 48 * 1024) {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
-    throw new HttpError(415, "JSON 요청이 필요해요.")
+    throw new HttpError(415, "JSON 요청이 필요합니다.")
   try {
     return JSON.parse(new TextDecoder().decode(await bodyBytes(request, max)))
   } catch (e) {
@@ -88,16 +88,16 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
     try {
       const url = new URL(request.url)
       if (url.protocol !== "https:" || url.origin !== env.ORIGIN)
-        throw new HttpError(403, "허용되지 않은 사이트 주소예요.")
+        throw new HttpError(403, "허용되지 않은 사이트 주소입니다.")
       const mutation = !["GET", "HEAD"].includes(request.method)
       if (
         mutation &&
         (request.headers.get("origin") !== env.ORIGIN ||
           request.headers.get("sec-fetch-site") === "cross-site")
       )
-        throw new HttpError(403, "다른 출처의 요청은 허용하지 않아요.")
+        throw new HttpError(403, "다른 출처의 요청은 허용하지 않습니다.")
       if (!url.pathname.startsWith("/api/")) {
-        if (mutation) throw new HttpError(404, "페이지를 찾지 못했어요.")
+        if (mutation) throw new HttpError(404, "페이지를 찾지 못했습니다.")
         response =
           url.pathname === "/robots.txt"
             ? new Response("User-agent: *\nDisallow: /\n", {
@@ -232,7 +232,7 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
               const bytes = await bodyBytes(request, 1024 * 1024)
               await new Sessions(env, clock()).identity(request)
               response = json(await notices.image(id, bytes), 201)
-            } else throw new HttpError(404, "요청한 기능이 없어요.")
+            } else throw new HttpError(404, "요청한 기능이 없습니다.")
           } else if (path === "/api/reports/order" && method === "GET")
             response = json(await new LibraryStore(env.ADMIN_DB, now).order())
           else if (path === "/api/reports/order" && method === "PUT")
@@ -269,7 +269,7 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
             method === "GET"
           ) {
             const [, , , id, , asset, partText] = path.split("/")
-            if (!idPattern.test(id)) throw new HttpError(404, "승인본을 찾지 못했어요.")
+            if (!idPattern.test(id)) throw new HttpError(404, "승인본을 찾지 못했습니다.")
             const versions = new ReportVersions(env.ADMIN_DB, now),
               release = await versions.approved(id),
               file = release.file
@@ -292,28 +292,28 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
                 part < 0 ||
                 part >= Math.ceil(file.pdf_bytes / chunkBytes)
               )
-                throw new HttpError(404, "파일 조각이 없어요.")
+                throw new HttpError(404, "파일 조각이 없습니다.")
               const proof = (await versions.assetParts(file, "pdf", part))[0]
-              if (!proof) throw new HttpError(503, "원본 검증 정보가 없어요.")
+              if (!proof) throw new HttpError(503, "원본 검증 정보가 없습니다.")
               const bytes =
                 file.provider === "drive"
                   ? await drive.read(file, part)
                   : new Uint8Array(Buffer.from(proof.data, "base64"))
               if ((await sha256(bytes)) !== proof.hash)
-                throw new HttpError(503, "보관된 원본과 파일 내용이 달라요.")
+                throw new HttpError(503, "보관된 원본과 파일 내용이 다릅니다.")
               response = new Response(bytes, {
                 headers: {
                   "Content-Type": "application/octet-stream",
                   "Content-Disposition": "attachment",
                 },
               })
-            } else throw new HttpError(404, "요청한 기능이 없어요.")
+            } else throw new HttpError(404, "요청한 기능이 없습니다.")
           } else {
             const match = path.match(
               /^\/api\/(uploads|drafts)\/([^/]+)(?:\/(finish|pdf|cover)(?:\/(\d+))?)?$/,
             )
             if (!match || !idPattern.test(match[2]))
-              throw new HttpError(404, "요청한 기능이 없어요.")
+              throw new HttpError(404, "요청한 기능이 없습니다.")
             const [, resource, id, asset, partText] = match
             if (resource === "uploads" && method === "DELETE" && !asset) {
               await store.cancel(id, session.username)
@@ -342,7 +342,7 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
                 throw new HttpError(415, "파일 전송 형식을 확인해 주세요.")
               const bytes = await bodyBytes(request, expected)
               if (bytes.length !== expected)
-                throw new HttpError(400, "전송된 파일 크기가 맞지 않아요.")
+                throw new HttpError(400, "전송된 파일 크기가 맞지 않습니다.")
               if (part === 0) {
                 const start = Buffer.from(bytes.subarray(0, 16)).toString("latin1")
                 if (kind === "pdf" && (!/^%PDF-\d\.\d/.test(start) || !/[\r\n]\d+\s+\d+\s+obj\b/.test(Buffer.from(bytes).toString("latin1"))))
@@ -398,20 +398,20 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
                   part < 0 ||
                   part >= Math.ceil(row.pdf_bytes / chunkBytes)
                 )
-                  throw new HttpError(404, "파일 조각이 없어요.")
+                  throw new HttpError(404, "파일 조각이 없습니다.")
                 const value = await env.ADMIN_DB.prepare(
                   "SELECT data,hash FROM chunks WHERE object_id=? AND kind='pdf' AND part=?",
                 )
                   .bind(id, part)
                   .first<{ data: string; hash: string }>()
-                if (!value) throw new HttpError(503, "파일 조각을 확인하지 못했어요.")
+                if (!value) throw new HttpError(503, "파일 조각을 확인하지 못했습니다.")
                 const file = await new ReportVersions(env.ADMIN_DB, now).binding(id)
                 const bytes =
                   file?.provider === "drive"
                     ? await drive.read(file, part)
                     : new Uint8Array(Buffer.from(value.data, "base64"))
                 if ((await sha256(bytes)) !== value.hash)
-                  throw new HttpError(503, "저장된 PDF 검증에 실패했어요. 파일을 확인해 주세요.")
+                  throw new HttpError(503, "저장된 PDF 검증에 실패했습니다. 파일을 확인해 주세요.")
                 response = new Response(bytes, {
                   headers: {
                     "Content-Type": "application/octet-stream",
@@ -433,7 +433,7 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
               response = new Response(cover, {
                 headers: { "Content-Type": validateCover(cover, cover.length) },
               })
-            } else throw new HttpError(404, "요청한 기능이 없어요.")
+            } else throw new HttpError(404, "요청한 기능이 없습니다.")
           }
         }
       }
@@ -444,10 +444,10 @@ export function createHandler(clock = Date.now, driveFetch: DriveFetch = fetch) 
         {
           error:
             cmsLimit
-              ? "관리 자료의 무료 저장 한도에 도달했어요. 기존 게시물은 유지됩니다. 불필요한 자료를 정리해 주세요."
+              ? "관리 자료의 무료 저장 한도에 도달했습니다. 기존 게시물은 유지됩니다. 불필요한 자료를 정리해 주세요."
               : e instanceof HttpError
               ? e.message
-              : "서버에서 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
+              : "서버에서 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         },
         cmsLimit ? 413 : e instanceof HttpError ? e.status : 503,
       )

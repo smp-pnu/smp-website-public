@@ -25,11 +25,11 @@ test('Report PDF upload, review, editing and publish queue persist after reload'
   await page.getByLabel('등록할 PDF 선택').setInputFiles({ name: 'QA-synthetic-report.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.arrayBuffer()) })
   await expect(page.getByRole('heading', { name: '입력 내용 검토' })).toBeVisible()
   // A missing semester must be reviewed instead of silently published.
-  await expect(page.getByLabel('PDF 원문과 입력 내용을 확인했어요.')).toBeDisabled()
+  await expect(page.getByLabel('PDF 원문과 입력 내용을 확인했습니다.')).toBeDisabled()
   await page.getByLabel('학기', { exact: true }).fill('2026-2')
   await page.getByRole('button', { name: '초안 저장', exact: true }).click()
-  await expect(page.getByLabel('PDF 원문과 입력 내용을 확인했어요.')).toBeEnabled()
-  await page.getByLabel('PDF 원문과 입력 내용을 확인했어요.').check()
+  await expect(page.getByLabel('PDF 원문과 입력 내용을 확인했습니다.')).toBeEnabled()
+  await page.getByLabel('PDF 원문과 입력 내용을 확인했습니다.').check()
   await page.getByRole('button', { name: '검토 완료 · 게시 초안 만들기' }).click()
   await expect(page.getByRole('heading', { name: '리포트 편집' })).toBeVisible()
   await page.getByLabel('제목', { exact: true }).fill('QA 리포트 수정 저장 확인')
@@ -39,7 +39,7 @@ test('Report PDF upload, review, editing and publish queue persist after reload'
   await page.reload()
   await expect(page.getByLabel('제목', { exact: true })).toHaveValue('QA 리포트 수정 저장 확인')
   await page.getByRole('button', { name: '게시', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '확인', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '게시', exact: true }).click()
   // The loading label is a nested live status rather than a button name.
   await expect(page.getByRole('button').filter({ has: page.getByRole('status').filter({ hasText: '게시 준비 중' }) })).toBeDisabled()
   const entries = await adminApi(page, '/cms/research')
@@ -64,7 +64,7 @@ test('Notice composition, preview and publication retain saved body', async ({ p
   await expect(page.getByRole('button', { name: '초안 저장', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '게시', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: '게시', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '확인', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '게시', exact: true }).click()
   await expect(page.getByRole('button', { name: '변경사항 게시', exact: true })).toBeDisabled()
   await page.reload()
   await expect(page.getByLabel('공지 제목', { exact: true })).toHaveValue('QA 가상 공지')
@@ -88,7 +88,7 @@ test('Cohort member creation, role and edit survive navigation', async ({ page }
   await expect(page.getByRole('button', { name: '초안 저장', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: '게시', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: '게시', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '확인', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '게시', exact: true }).click()
   await expect(page.getByRole('button', { name: '변경사항 게시', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: '41기 명단으로', exact: true }).click()
   await expect(page.getByRole('button', { name: '가상회원', exact: true })).toBeVisible()
@@ -110,8 +110,8 @@ test('An expired login keeps the editor and its unsaved text through signing in 
   await page.getByRole('textbox', { name: '공지 본문' }).fill('로그인이 만료되기 전에 쓴 본문')
   await context.clearCookies()
   await page.getByRole('button', { name: '초안 저장', exact: true }).click()
-  const dialog = page.getByRole('alertdialog', { name: '로그인이 만료됐어요' })
-  await expect(dialog).toContainText('작성 중인 내용은 그대로 있어요')
+  const dialog = page.getByRole('alertdialog', { name: '로그인이 만료됐습니다' })
+  await expect(dialog).toContainText('작성 중인 내용은 그대로 있습니다')
   await expect(page.getByLabel('공지 제목', { exact: true })).toHaveValue('QA 만료 전 제목')
   await dialog.getByRole('button', { name: '패스키로 로그인', exact: true }).click()
   await expect(dialog).toBeHidden()
@@ -137,7 +137,7 @@ test('Drafts closed before their first save leave nothing in the lists', async (
   await page.getByLabel('공지 제목', { exact: true }).fill('QA 버릴 공지')
   if (await page.getByRole('button', { name: '관리 메뉴 열기' }).isVisible()) await page.getByRole('button', { name: '관리 메뉴 열기' }).click()
   await page.getByRole('button', { name: '회원 명단', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '확인', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '저장하지 않고 이동', exact: true }).click()
   await expect(page.getByRole('button', { name: '기수 추가', exact: true })).toBeVisible()
   expect((await adminApi(page, '/cms/notice')).total).toBe(0)
   // A saved draft is real work and stays.
@@ -186,10 +186,72 @@ test('Recruitment names the field to fix before asking to confirm', async ({ pag
   await page.getByLabel('접수 시작').fill('2027-01-05T09:00')
   await page.getByLabel('접수 종료').fill('2027-01-10T18:00')
   await save.click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '확인', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '변경', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: '저장했습니다' })).toBeInViewport()
   const stored = await adminApi(page, '/cms/recruitment')
   expect(stored.scheduleConfirmed).toBe(true)
   expect(stored.start).toBe('2027-01-05T00:00:00.000Z')
   await noPageOverflow(page)
+})
+
+test('Menu icons line up, and choosing the open page still closes the phone menu', async ({ page }) => {
+  const menu = page.getByRole('navigation', { name: '관리 메뉴' })
+  const open = page.getByRole('button', { name: '관리 메뉴 열기' })
+  if (await open.isVisible()) {
+    await open.click()
+    // 운영 현황 is already showing; the menu must not stay over it.
+    await menu.getByRole('button', { name: '운영 현황', exact: true }).click()
+    await expect(menu).toBeHidden()
+    await expect(open).toBeVisible()
+  }
+  else {
+    const lefts = await menu.locator('button > svg').evaluateAll(icons => icons.map(icon => Math.round(icon.getBoundingClientRect().left)))
+    expect(lefts.length).toBeGreaterThan(5)
+    expect(new Set(lefts).size).toBe(1)
+  }
+})
+
+test('The dashboard tab and a shortcut filter are kept in the address across a reload', async ({ page }) => {
+  const tabs = page.getByRole('navigation', { name: '운영 현황 보기' })
+  await tabs.getByRole('button', { name: '저장 공간·처리량', exact: true }).click()
+  await expect(page).toHaveURL(/#dashboard\?view=storage$/)
+  await page.reload()
+  await expect(tabs.getByRole('button', { name: '저장 공간·처리량', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await tabs.getByRole('button', { name: '요약', exact: true }).click()
+  await expect(page).toHaveURL(/#dashboard$/)
+  await page.getByRole('button', { name: '초안 확인' }).click()
+  await expect(page).toHaveURL(/#research\?filter=draft$/)
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: '게시 상태' }).getByRole('button', { name: '초안·수정', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // An empty or trashed list has nothing to reorder, so it gives no drag hint.
+  await expect(page.getByText('삽입선에 놓아 순서를 바꿉니다')).toBeHidden()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: '운영 현황', exact: true })).toBeVisible()
+  await expect(tabs.getByRole('button', { name: '요약', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('A member is 회장 or 부회장, never both, in the form and on the server', async ({ page }) => {
+  await page.goto('/#members')
+  await page.getByRole('button', { name: '기수 추가', exact: true }).click()
+  await page.getByLabel('추가할 기수').fill('42')
+  await page.getByRole('button', { name: '명단 작성', exact: true }).click()
+  await page.getByRole('button', { name: '회원 추가', exact: true }).click()
+  const president = page.getByRole('checkbox', { name: '회장', exact: true }), vice = page.getByRole('checkbox', { name: '부회장', exact: true })
+  await president.check()
+  await page.getByRole('checkbox', { name: '기장', exact: true }).check()
+  await vice.check()
+  await expect(president).not.toBeChecked()
+  await expect(vice).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: '기장', exact: true })).toBeChecked()
+  await president.check()
+  await expect(vice).not.toBeChecked()
+  const entry = (await adminApi(page, '/cms/members?group=42')).items[0]
+  const refused = await page.evaluate(async ({ id, revision, draft }) => {
+    const csrf = (await (await fetch('/api/session')).json()).session.csrf
+    const response = await fetch(`/api/cms/entry/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      body: JSON.stringify({ revision, payload: { ...draft, item: { ...draft.item, roles: ['회장', '부회장'] } } }) })
+    return { status: response.status, error: (await response.json()).error }
+  }, entry)
+  expect(refused.status).toBe(400)
+  expect(refused.error).toContain('회장과 부회장')
 })

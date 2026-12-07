@@ -102,21 +102,28 @@ export function useEntryEditor({
       name === "approve" &&
       !(await confirm(
         active
-          ? `이 승인본을 공식 사이트에 게시할까요?${selected.kind === "research" ? " 새 PDF는 전체 페이지 준비 후 반영됩니다." : ""}`
-          : "전환 준비본으로 승인할까요? 아직 공식 사이트는 바뀌지 않습니다.",
+          ? `저장한 내용을 공식 사이트에 공개합니다.${selected.kind === "research" ? " 새 PDF는 전체 페이지 준비 후 반영됩니다." : ""}`
+          : "전환 준비본으로 승인합니다. 아직 공식 사이트는 바뀌지 않습니다.",
+        active
+          ? { title: "공식 사이트에 게시할까요?", acceptLabel: "게시" }
+          : { title: "전환 준비본으로 승인할까요?", acceptLabel: "승인" },
       ))
     )
       return;
     if (
       name === "trash" &&
       !(await confirm(
-        "공개된 글도 즉시 내려갑니다. 휴지통으로 옮길까요? 30일 동안 복원할 수 있습니다. 이후 앱이 보관하는 파일을 정리하며, 이전 Drive 원본은 보존합니다.",
+        "공개된 글도 즉시 내려갑니다. 30일 동안 복원할 수 있습니다. 이후 앱이 보관하는 파일을 정리하며, 이전 Drive 원본은 보존합니다.",
+        { title: "휴지통으로 옮길까요?", acceptLabel: "휴지통으로 이동" },
       ))
     )
       return;
     if (
       name === "withdraw" &&
-      !(await confirm("공식 사이트에서 비공개로 전환할까요?"))
+      !(await confirm("공식 사이트에서 내려갑니다. 저장된 초안과 파일은 유지됩니다.", {
+        title: "비공개로 전환할까요?",
+        acceptLabel: "비공개로 전환",
+      }))
     )
       return;
     await run(async () => {

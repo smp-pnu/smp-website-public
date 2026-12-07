@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite"
 import { readFileSync } from "node:fs"
 import { zipSync, strToU8 } from "fflate"
 import type { Database, Statement } from "../cloudflare/bindings"
-import { duplicateRosterRows, headerRow, rosterCandidates, rosterProfile, studentYear, suggestMapping, type RosterSheet } from "../admin-lab/member-import-model"
+import { duplicateRosterRows, headerRow, rosterCandidates, rosterProfile, rosterRoles, studentYear, suggestMapping, type RosterSheet } from "../admin-lab/member-import-model"
 import { parseRosterCsv, parseRosterXlsx } from "../admin-lab/member-workbook"
 import { inferMemberMapping, memberMappingPrompt, safeColumnProfile } from "../admin-cloud/member-mapping"
 import { importMembers } from "../cms/member-import"
@@ -37,6 +37,8 @@ test("roster preview retains source values, separates cohorts, excludes hidden a
   const mapping=suggestMapping(rosterProfile(sheet,1));assert.deepEqual(mapping,{generation:0,name:1,department:2,year:3,roles:4,status:5})
   const people=rosterCandidates(sheet,1,mapping,41)
   assert.equal(people.length,5);assert.equal(people[0].year,"26");assert.deepEqual(people[1].roles,["부회장"])
+  // One person holds 회장 or 부회장, never both: such a cell is left for the reviewer.
+  assert.deepEqual(rosterRoles("회장 · 기장"),["회장","기장"]);assert.deepEqual(rosterRoles("회장, 부회장"),[])
   assert.equal(people[2].selected,false);assert.match(people[2].error,/기수/)
   assert.equal(people[3].selected,false);assert.match(people[3].note,/미수료/)
   assert.equal(duplicateRosterRows(people,[]).size,1)
@@ -95,6 +97,7 @@ test("bulk import is private, idempotent, preserves originals and rejects names 
     assert.equal(b.created.length,1);assert.equal(b.skipped.length,1)
     const other=await importMembers(db,{...request([member(2,"가시험")]),generation:42});assert.equal(other.created.length,1)
     await assert.rejects(importMembers(db,request([{...member(2,"허시험"),year:"202601234"}])),/학번/)
+    await assert.rejects(importMembers(db,request([{...member(2,"허시험"),roles:["회장","부회장"]}])),/회장과 부회장/)
     await assert.rejects(importMembers(db,request(Array.from({length:101},(_,i)=>member(i+1,"시험")))),/100명/)
     await assert.rejects(importMembers(db,request([member(2,"신시험"),member(2,"이시험")])) ,/행 번호/)
   }finally{sql.close()}

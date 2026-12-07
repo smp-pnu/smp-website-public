@@ -20,7 +20,9 @@ export type AdminRoute = {
   entry?: string;
   range?: 1 | 7 | 30;
   metric?: "views" | "downloads";
+  view?: DashboardView;
 };
+export type DashboardView = "traffic" | "storage";
 export function readAdminRoute(hash: string): AdminRoute {
   const [name, search = ""] = hash.replace(/^#/, "").split("?");
   const section = adminSections.includes(name as AdminSection)
@@ -35,6 +37,9 @@ export function readAdminRoute(hash: string): AdminRoute {
       range: ([1,7,30].includes(Number(params.get("range"))) ? Number(params.get("range")) : 7) as 1|7|30,
       metric: params.get("metric") === "downloads" ? "downloads" as const : "views" as const,
     } : {}),
+    ...(section === "dashboard" && ["traffic", "storage"].includes(params.get("view") ?? "")
+      ? { view: params.get("view") as DashboardView }
+      : {}),
     q: (params.get("q") ?? "").slice(0, 100),
     group: (params.get("group") ?? "").slice(0, 30),
     filter: ["public", "draft", "trash"].includes(params.get("filter") ?? "")
@@ -64,6 +69,7 @@ export function adminRouteHash(
     if (route.range && route.range !== 7) params.set("range", String(route.range));
     if (route.metric === "downloads") params.set("metric", "downloads");
   }
+  if (route.section === "dashboard" && route.view) params.set("view", route.view);
   if (route.entry) params.set("entry", route.entry);
   return "#" + route.section + (params.size ? "?" + params : "");
 }
@@ -82,9 +88,6 @@ export function writeAdminRoute(
     location.pathname + location.search + hash,
   );
   window.dispatchEvent(new Event("admin-route-pushed"));
-}
-export function writeAdminSection(section: AdminSection) {
-  writeAdminRoute({ section });
 }
 const resumeKey = "smp-admin-upload-return";
 export type UploadReturn = { target?: string; title?: string; route?: AdminRoute; storage: boolean; expires: number };

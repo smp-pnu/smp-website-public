@@ -9,7 +9,7 @@ export const metadataDailyLimit = 10
 export const metadataPromptLimit = 20_000
 export type AiBinding = { run(model: string, input: ReturnType<typeof metadataPrompt>): Promise<unknown> }
 type Result = { candidates: AiCandidate[]; warning?: string; cached?: boolean }
-const unavailable = "AI 입력 보완을 완료하지 못했어요. PDF는 그대로 등록되며 빈 항목은 직접 입력할 수 있어요."
+const unavailable = "AI 입력 보완을 완료하지 못했습니다. PDF는 그대로 등록되며 빈 항목은 직접 입력할 수 있습니다."
 
 const industries = wicsSectors.flatMap(sector => sector.industries).join(" | ")
 
@@ -42,16 +42,16 @@ export async function extractMetadata(input: unknown, db: Database, ai: AiBindin
   const hash = text(source.hash, 64)
   if (!/^[a-f0-9]{64}$/.test(hash) || !Array.isArray(source.pages) || source.pages.length < 1 || source.pages.length > 3) throw new HttpError(400, "PDF 입력 정보를 확인해 주세요.")
   const supplied = source.pages.map(page => text(page, aiTextLimit))
-  if (new TextEncoder().encode(supplied.join("")).length > aiTextLimit) throw new HttpError(400, "AI에 전달할 텍스트 용량을 초과했어요.")
+  if (new TextEncoder().encode(supplied.join("")).length > aiTextLimit) throw new HttpError(400, "AI에 전달할 텍스트 용량을 초과했습니다.")
   const pages = aiPages(supplied)
-  if (pages.join("").replace(/\s/g, "").length < 40) return { candidates: [], warning: "텍스트가 적어 AI 보완을 생략했어요. 스캔 PDF는 원문을 보고 직접 입력해 주세요." }
+  if (pages.join("").replace(/\s/g, "").length < 40) return { candidates: [], warning: "텍스트가 적어 AI 보완을 생략했습니다. 스캔 PDF는 원문을 보고 직접 입력해 주세요." }
   if (!ai) return { candidates: [], warning: unavailable }
   const prompt = metadataPrompt(pages)
-  if (new TextEncoder().encode(JSON.stringify(prompt)).length > metadataPromptLimit) return { candidates: [], warning: "원문 형식이 복잡해 AI 보완을 생략했어요. 기본 추출값을 확인해 주세요." }
+  if (new TextEncoder().encode(JSON.stringify(prompt)).length > metadataPromptLimit) return { candidates: [], warning: "원문 형식이 복잡해 AI 보완을 생략했습니다. 기본 추출값을 확인해 주세요." }
   const key = await sha256(new TextEncoder().encode(JSON.stringify(["metadata-v4", hash, pages])))
   await db.prepare("DELETE FROM metadata_extractions WHERE expires<=?").bind(now).run()
   const cached = await db.prepare("SELECT state,payload FROM metadata_extractions WHERE cache_key=?").bind(key).first<{ state: string; payload: string | null }>()
-  if (cached) return cached.state === "ready" ? { ...JSON.parse(cached.payload!) as Result, cached: true } : { candidates: [], warning: "같은 PDF의 AI 처리가 진행 중이거나 잠시 중단됐어요. 기존 추출값으로 등록합니다." }
+  if (cached) return cached.state === "ready" ? { ...JSON.parse(cached.payload!) as Result, cached: true } : { candidates: [], warning: "같은 PDF의 AI 처리가 진행 중이거나 잠시 중단됐습니다. 기존 추출값으로 등록합니다." }
   const lease = crypto.randomUUID()
   const reserved = await db.prepare(`INSERT INTO metadata_extractions(cache_key,state,lease,expires)
     SELECT ?,'pending',?,? WHERE (SELECT count(*) FROM metadata_extractions)<100 ON CONFLICT(cache_key) DO NOTHING RETURNING cache_key`)
@@ -65,7 +65,7 @@ export async function extractMetadata(input: unknown, db: Database, ai: AiBindin
   const day = Math.floor(now / 86_400_000)
   const accepted = await db.prepare("INSERT INTO usage(key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits")
     .bind(`metadata-day:${day}`, (day + 1) * 86_400_000, metadataDailyLimit).first()
-  if (!accepted) return save("failed", { candidates: [], warning: "오늘의 AI 입력 보완 10건을 모두 사용했어요. 리포트 등록은 가능하며 빈 항목은 직접 입력해 주세요." }, 10 * 60_000)
+  if (!accepted) return save("failed", { candidates: [], warning: "오늘의 AI 입력 보완 10건을 모두 사용했습니다. 리포트 등록은 가능하며 빈 항목은 직접 입력해 주세요." }, 10 * 60_000)
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     // No retries or model fallback: each reserved slot spends at most one call.

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { awardLimits, parseAwards, type Awards } from "../../lib/awards-model";
 import { useConfirmation } from "../confirm";
@@ -40,6 +40,8 @@ export function AwardsEditor({
     [done, setDone] = useState(false),
     [attempt, setAttempt] = useState(0),
     [newYear, setNewYear] = useState(String(thisYear())),
+    // Years shown in full. Only the newest opens at first, so decades of awards stay scannable.
+    [open, setOpen] = useState<Set<string>>(new Set()),
     next = useRef(0),
     focusKey = useRef<number | null>(null),
     confirm = useConfirmation();
@@ -55,7 +57,15 @@ export function AwardsEditor({
         featured: a.featured === true,
       })),
     }));
+  const reveal = (year: string) => setOpen((old) => (old.has(year) ? old : new Set(old).add(year)));
+  // A message that names a year ("2024년 2번째 수상의 …") opens it, so the field is on screen.
+  const fail = (message: string) => {
+    const year = /^(\d{4})년/.exec(message)?.[1];
+    if (year) reveal(year);
+    setError(message);
+  };
   const accept = (state: State) => {
+    if (!years) setOpen(new Set(state.awards.groups.slice(0, 1).map((g) => g.year)));
     setYears(editable(state.awards));
     setSaved(JSON.stringify(state.awards));
     setPending(state.pending);
@@ -98,6 +108,8 @@ export function AwardsEditor({
   const addRow = (yearKey: number) => {
     const key = next.current++;
     focusKey.current = key;
+    const year = years?.find((g) => g.key === yearKey)?.year;
+    if (year) reveal(year);
     edit((old) =>
       old.map((g) =>
         g.key !== yearKey ? g : { ...g, awards: [{ key, title: "", result: "", source: "", featured: false }, ...g.awards] },
@@ -116,10 +128,11 @@ export function AwardsEditor({
   const addYear = () => {
     const year = newYear.trim();
     if (!/^\d{4}$/.test(year)) return setError("연도는 2026처럼 네 자리 숫자로 입력해 주세요.");
-    if (years?.some((g) => g.year === year)) return setError(`${year}년은 이미 목록에 있어요. 해당 연도에서 수상을 추가해 주세요.`);
+    if (years?.some((g) => g.year === year)) return setError(`${year}년은 이미 목록에 있습니다. 해당 연도에서 수상을 추가해 주세요.`);
     setError("");
     const key = next.current++;
     focusKey.current = key;
+    reveal(year);
     edit((old) =>
       [...old, { key: next.current++, year, awards: [{ key, title: "", result: "", source: "", featured: false }] }].sort(
         (a, b) => Number(b.year) - Number(a.year),
@@ -127,7 +140,7 @@ export function AwardsEditor({
     );
   };
   const removeYear = async (group: Year) => {
-    if (group.awards.length && !(await confirm(`${group.year}년 수상 ${group.awards.length}건을 목록에서 뺄까요? 저장해야 사이트에 반영됩니다.`)))
+    if (group.awards.length && !(await confirm(`수상 ${group.awards.length}건이 함께 빠집니다. 저장해야 사이트에 반영됩니다.`, { title: `${group.year}년을 목록에서 뺄까요?`, acceptLabel: "목록에서 빼기" })))
       return;
     edit((old) => old.filter((g) => g.key !== group.key));
   };
@@ -137,17 +150,20 @@ export function AwardsEditor({
     try {
       value = parseAwards(plain(years));
     } catch (e) {
-      setError((e as Error).message);
+      fail((e as Error).message);
       return;
     }
-    if (!(await confirm(active ? "홈페이지 수상 실적을 변경할까요?" : "전환할 수상 실적을 저장할까요?"))) return;
+    if (!(await confirm(
+      active ? "저장하면 다음 게시 작업에서 공식 사이트에 반영됩니다." : "아직 공식 사이트는 바뀌지 않습니다.",
+      active ? { title: "홈페이지 수상 실적을 변경할까요?", acceptLabel: "변경" } : { title: "전환할 수상 실적을 저장할까요?", acceptLabel: "저장" },
+    ))) return;
     setBusy(true);
     setError("");
     try {
       accept(await request<State>("/awards", "PUT", value));
       setDone(true);
     } catch (e) {
-      setError((e as Error).message);
+      fail((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -169,7 +185,7 @@ export function AwardsEditor({
       {done ? (
         <p className="success-panel" role="status">저장했습니다. 다음 게시 작업(보통 15분 이내)에서 반영됩니다.</p>
       ) : (
-        pending && !dirty && <p className="field-help awards-pending" role="status">저장한 수상 실적이 사이트 반영을 기다리고 있어요. 보통 15분 이내에 반영됩니다.</p>
+        pending && !dirty && <p className="field-help awards-pending" role="status">저장한 수상 실적이 사이트 반영을 기다리고 있습니다. 보통 15분 이내에 반영됩니다.</p>
       )}
       {years ? (
         <div className="awards-editor">
@@ -186,6 +202,15 @@ export function AwardsEditor({
             총 {total}건 · 홈 화면 표시 {featured}/{awardLimits.featured}
             {featured < awardLimits.featured && " · 남는 자리는 최근 수상으로 채워집니다"}
           </p>
+          {years.length > 1 && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setOpen(years.every((g) => open.has(g.year)) ? new Set() : new Set(years.map((g) => g.year)))}
+            >
+              {years.every((g) => open.has(g.year)) ? "모두 접기" : "모두 펼치기"}
+            </button>
+          )}
         </fieldset>
         <form
           className="awards-list"
@@ -194,12 +219,26 @@ export function AwardsEditor({
             void save();
           }}
         >
-          {years.length === 0 && <p className="field-help">등록된 수상 실적이 없어요. 연도를 추가해 주세요.</p>}
+          {years.length === 0 && <p className="field-help">등록된 수상 실적이 없습니다. 연도를 추가해 주세요.</p>}
           {years.map((group) => (
             <fieldset key={group.key} disabled={busy} className="cms-form awards-year">
               <div className="awards-year-heading cms-section-title">
                 <h2>
-                  {group.year}년 <small>{group.awards.length}건</small>
+                  <button
+                    type="button"
+                    className="awards-year-toggle"
+                    aria-expanded={open.has(group.year)}
+                    onClick={() =>
+                      setOpen((old) => {
+                        const next = new Set(old);
+                        if (!next.delete(group.year)) next.add(group.year);
+                        return next;
+                      })
+                    }
+                  >
+                    <ChevronDown size={16} aria-hidden="true" />
+                    {group.year}년 <small>{group.awards.length}건</small>
+                  </button>
                 </h2>
                 <span>
                   <button type="button" className="secondary" onClick={() => addRow(group.key)}>
@@ -212,7 +251,7 @@ export function AwardsEditor({
                   </button>
                 </span>
               </div>
-              {group.awards.map((award, index) => {
+              {open.has(group.year) && group.awards.map((award, index) => {
                 const name = `${group.year}년 ${index + 1}번째 수상`;
                 return (
                   <div key={award.key} className="cms-edit-block award-row">

@@ -81,14 +81,14 @@ export function validateBlocks(
         !normalizeId(b.id) ||
         !allowedBlocks.includes(b.type)
       )
-        throw Error("지원하지 않는 본문 형식이에요.");
+        throw Error("지원하지 않는 본문 형식입니다.");
       const v = b[b.type] ?? {};
       const rich = (parts: unknown) => {
         if (!Array.isArray(parts) || parts.length > 300)
           throw Error("글자 서식을 확인해 주세요.");
         for (const p of parts) {
           if (!text(p?.plain_text ?? p?.text?.content ?? ""))
-            throw Error("문장이 너무 길어요.");
+            throw Error("문장이 너무 깁니다.");
           if (
             (p?.href && !safeUrl(p.href)) ||
             (p?.text?.link?.url && !safeUrl(p.text.link.url))
@@ -100,7 +100,7 @@ export function validateBlocks(
       if (v.caption) rich(v.caption);
       if (v.cells) {
         if (!Array.isArray(v.cells) || v.cells.length > 20)
-          throw Error("표는 20열까지 지원해요.");
+          throw Error("표는 20열까지 지원합니다.");
         v.cells.forEach(rich);
       }
       for (const target of [v.url, v.external?.url, v.file?.url])
@@ -158,6 +158,8 @@ export function validatePayload(
         i.roles.some((r) => !["회장", "부회장", "기장"].includes(r)))
     )
       throw Error("직책을 다시 선택해 주세요.");
+    if (i.roles?.includes("회장") && i.roles.includes("부회장"))
+      throw Error("회장과 부회장은 함께 선택할 수 없습니다. 하나만 선택해 주세요.");
   } else {
     if (i.kind !== kind || typeof i.pinned !== "boolean")
       throw Error("게시 자료 형식을 확인해 주세요.");
@@ -169,7 +171,7 @@ export function validatePayload(
     )
       throw Error("게시일을 다시 선택해 주세요.");
     if (!text(i.summary))
-      throw Error("요약이 너무 길어요. 줄여서 입력해 주세요.");
+      throw Error("요약이 너무 깁니다. 줄여서 입력해 주세요.");
     if (!text(i.author, 150))
       throw Error("작성자는 150자 이내로 입력해 주세요.");
     if (!text(i.category, 100))
@@ -184,7 +186,7 @@ export function validatePayload(
       "categoryColor",
     ] as const)
       if (i[field] !== undefined && !text(i[field], 150))
-        throw Error("입력 내용이 너무 길어요.");
+        throw Error("입력 내용이 너무 깁니다.");
     if (
       (i.semester && !/^\d{4}-[12]$/.test(i.semester)) ||
       (i.ticker && !/^\d{6}$/.test(i.ticker))

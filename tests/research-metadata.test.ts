@@ -55,6 +55,10 @@ test("facts preserve source values and Not Rated never invents a target or upsid
   assert.deepEqual(researchFacts("타겟년도: 2025~2027년 · Not Rated"), { targetYear: "2025~2027년", targetPrice: undefined, upside: undefined, notRated: true })
   assert.equal(researchFacts("일반 소개 문구").targetPrice, undefined)
   assert.equal(researchFacts("타겟년도: 2015·2016년 · Target price: 25,000원 · 상승여력: 22.8%").targetYear, "2015·2016년")
+  // Summaries the admin generated without colons still fill the facts grid; prose does not.
+  assert.deepEqual(researchFacts("목표년도 2027 · 목표주가 79,500원 · 상승여력 48.1%"), { targetYear: "2027", targetPrice: "79,500원", upside: "48.1%", notRated: false })
+  assert.deepEqual(researchFacts("목표연도: 2027 · 목표주가: 79,500원 · 상승여력: -3.2%"), { targetYear: "2027", targetPrice: "79,500원", upside: "-3.2%", notRated: false })
+  assert.deepEqual(researchFacts("목표주가 상향 여지가 큰 기업 · 상승여력 충분"), { targetYear: undefined, targetPrice: undefined, upside: undefined, notRated: false })
 })
 
 test("all research filters are ANDed identically in suggestions and list, including ticker search", () => {

@@ -40,7 +40,7 @@ export function noticeFields(input: unknown) {
       try {
         const url = new URL(href)
         if (!["https:", "mailto:"].includes(url.protocol) || url.username || url.password)
-          return bad("링크는 https 또는 이메일 주소만 사용할 수 있어요.")
+          return bad("링크는 https 또는 이메일 주소만 사용할 수 있습니다.")
       } catch {
         return bad("링크 주소를 확인해 주세요.")
       }
@@ -58,7 +58,7 @@ export function noticeFields(input: unknown) {
     blocks.reduce((n, b) => n + b.text.length, 0) > noticeLimits.characters ||
     blocks.filter((b) => b.type === "image").length > noticeLimits.images
   )
-    return bad("본문은 12,000자·사진 12개까지 저장할 수 있어요.")
+    return bad("본문은 12,000자·사진 12개까지 저장할 수 있습니다.")
   return { title, category, date, pinned: v.pinned, blocks }
 }
 export class NoticeStore {
@@ -71,7 +71,7 @@ export class NoticeStore {
       .prepare("SELECT data FROM notices WHERE id=?")
       .bind(id)
       .first<{ data: string }>()
-    if (!row) throw new HttpError(404, "공지를 찾지 못했어요.")
+    if (!row) throw new HttpError(404, "공지를 찾지 못했습니다.")
     return JSON.parse(row.data)
   }
   async list(): Promise<NoticeSummary[]> {
@@ -102,14 +102,14 @@ export class NoticeStore {
       .bind(n.id, JSON.stringify(n), noticeLimits.count)
       .first()
     if (!saved)
-      throw new HttpError(409, "공지 한도 100개에 도달했어요. 휴지통을 정리해 주세요.")
+      throw new HttpError(409, "공지 한도 100개에 도달했습니다. 휴지통을 정리해 주세요.")
     return n
   }
   async change(id: string, input: unknown) {
     const v = object(input),
       old = await this.get(id)
     if (v.revision !== old.revision)
-      throw new HttpError(409, "다른 창에서 수정한 공지예요. 목록을 새로고침해 주세요.")
+      throw new HttpError(409, "다른 창에서 수정한 공지입니다. 목록을 새로고침해 주세요.")
     const next: Notice = {
       ...old,
       revision: old.revision + 1,
@@ -157,7 +157,7 @@ export class NoticeStore {
         next.trashedAt = null
         break
       case "remove":
-        if (!old.trashedAt) bad("휴지통에서만 영구 삭제할 수 있어요.")
+        if (!old.trashedAt) bad("휴지통에서만 영구 삭제할 수 있습니다.")
         break
       default:
         bad()
@@ -208,7 +208,7 @@ export class NoticeStore {
     if (!saved)
       throw new HttpError(
         409,
-        "사진 수 또는 공유 저장 한도에 도달했어요. 사용하지 않는 사진은 24시간 뒤 정리됩니다.",
+        "사진 수 또는 공유 저장 한도에 도달했습니다. 사용하지 않는 사진은 24시간 뒤 정리됩니다.",
       )
     return { id: assetId }
   }
@@ -217,7 +217,7 @@ export class NoticeStore {
       .prepare("SELECT data,mime FROM notice_assets WHERE id=?")
       .bind(id)
       .first<{ data: string; mime: string }>()
-    if (!row) throw new HttpError(404, "사진을 찾지 못했어요.")
+    if (!row) throw new HttpError(404, "사진을 찾지 못했습니다.")
     return new Response(new Uint8Array(Buffer.from(row.data, "base64")), {
       headers: { "Content-Type": row.mime },
     })

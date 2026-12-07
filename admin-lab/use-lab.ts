@@ -10,7 +10,7 @@ export function useLab() {
   const [aiEnabled, setAiEnabled] = useState(false)
   const confirm = useConfirmation()
   const reviewAi = (pages: string[]) => confirm(
-    "아래 텍스트만 Cloudflare AI에 전송합니다. 이름·주소 등은 자동 제거되지 않을 수 있어요. 민감한 내용이 있으면 기본 추출을 사용해 주세요.",
+    "아래 텍스트만 Cloudflare AI에 전송합니다. 이름·주소 등은 자동 제거되지 않을 수 있습니다. 민감한 내용이 있으면 기본 추출을 사용해 주세요.",
     { title: "AI 전송 내용 확인", preview: pages.map((page, i) => `[${i + 1}쪽]\n${page}`).join("\n\n"), cancelLabel: "기본 추출만 사용", acceptLabel: "확인하고 AI 사용" },
   )
   const [drafts, setDrafts] = useState<Draft[]>([])
@@ -43,7 +43,7 @@ export function useLab() {
     if (controller.current) return
     if (!files.length) return
     if (files.length > limits.batch) {
-      setErrors(["한 번에 최대 5개까지 추가할 수 있어요. 선택한 파일 수를 줄여 주세요."])
+      setErrors(["한 번에 최대 5개까지 추가할 수 있습니다. 선택한 파일 수를 줄여 주세요."])
       return
     }
     const run = new AbortController()
@@ -69,7 +69,7 @@ export function useLab() {
           if (duplicate) {
             reused++
             setSelected(duplicate.id)
-            if (duplicate.trashedAt) failed.push(`${file.name}: 같은 파일이 휴지통에 있어요. 복원해 주세요.`)
+            if (duplicate.trashedAt) failed.push(`${file.name}: 같은 파일이 휴지통에 있습니다. 복원해 주세요.`)
             continue
           }
           if(!cloudMode)checkCapacity(current, file.size)
@@ -114,9 +114,9 @@ export function useLab() {
       if (alive.current) {
         setMessage(
           [
-            added ? `${added}개 초안을 준비했어요.` : "",
-            reused ? `같은 PDF ${reused}개는 기존 초안을 재사용했어요.` : "",
-            run.signal.aborted ? "취소했어요. 이미 저장된 초안은 유지돼요." : "",
+            added ? `${added}개 초안을 준비했습니다.` : "",
+            reused ? `같은 PDF ${reused}개는 기존 초안을 재사용했습니다.` : "",
+            run.signal.aborted ? "취소했습니다. 이미 저장된 초안은 유지됩니다." : "",
           ]
             .filter(Boolean)
             .join(" "),
@@ -144,7 +144,7 @@ export function useLab() {
     setProgress("저장된 PDF에서 입력 후보를 다시 찾는 중")
     try {
       const assets = await readAssets(draft.id)
-      if (!assets) throw Error("저장된 원본 PDF를 찾지 못했어요.")
+      if (!assets) throw Error("저장된 원본 PDF를 찾지 못했습니다.")
       const { analyzePdf } = await import("./pdf")
       const extracted = await analyzePdf(
         draft.filename,
@@ -160,7 +160,7 @@ export function useLab() {
       await change(
         draft,
         { type: "reanalyze", fields: result.fields, evidence: result.evidence, warnings: result.warnings },
-        "입력 후보를 다시 준비했어요. 표지와 PDF는 그대로 재사용했어요.",
+        "입력 후보를 다시 준비했습니다. 표지와 PDF는 그대로 재사용했습니다.",
       )
     } catch (error) {
       throw new Error(adminError(error))
@@ -181,7 +181,7 @@ export function useLab() {
       const { insertDraft: upload } = await import("./cloud-storage")
       const { hash, bytes } = await fingerprint(file, run.signal)
       if (hash === draft.hash) {
-        setMessage("같은 PDF입니다. 기존 원본과 표지를 유지했어요.")
+        setMessage("같은 PDF입니다. 기존 원본과 표지를 유지했습니다.")
         return
       }
       const analysis = await analyzePdf(file.name, bytes, run.signal, setProgress)
@@ -201,7 +201,7 @@ export function useLab() {
       })
       await refresh()
       setMessage(
-        "PDF와 표지를 교체했어요. 기존 제목·분류·순서는 유지했습니다. 새 원문과 입력값을 확인해 주세요.",
+        "PDF와 표지를 교체했습니다. 기존 제목·분류·순서는 유지했습니다. 새 원문과 입력값을 확인해 주세요.",
       )
     } catch (e) {
       throw new Error(adminError(e))
@@ -225,17 +225,17 @@ export function useLab() {
     replace,
     cancel: () => controller.current?.abort(),
     save: (draft: Draft, fields: Fields) =>
-      change(draft, { type: "edit", fields }, `초안을 ${storageLabel}에 저장했어요.`),
+      change(draft, { type: "edit", fields }, `초안을 ${storageLabel}에 저장했습니다.`),
     approve: (draft: Draft, reviewed: boolean) =>
-      change(draft, { type: "approve", reviewed }, "입력 검토를 완료했어요. 리포트 초안에서 ‘게시’를 누르기 전까지는 비공개입니다."),
+      change(draft, { type: "approve", reviewed }, "입력 검토를 완료했습니다. 리포트 초안에서 ‘게시’를 누르기 전까지는 비공개입니다."),
     trash: (draft: Draft, trashed: boolean) =>
       change(
         draft,
         { type: "trash", trashed },
-        trashed ? "등록 초안을 휴지통으로 옮겼어요." : "검토 대기 상태로 복원했어요.",
+        trashed ? "등록 초안을 휴지통으로 옮겼습니다." : "검토 대기 상태로 복원했습니다.",
       ),
     remove: (draft: Draft) =>
-      change(draft, { type: "remove" }, cloudMode?'초안을 삭제했어요. 원본 파일은 30일 보류 후 참조 여부를 확인해 정리합니다.':`${storageLabel}에서 PDF와 초안을 삭제했어요.`),
+      change(draft, { type: "remove" }, cloudMode?'초안을 삭제했습니다. 원본 파일은 30일 보류 후 참조 여부를 확인해 정리합니다.':`${storageLabel}에서 PDF와 초안을 삭제했습니다.`),
   }
 }
 
@@ -263,7 +263,7 @@ export function useCover(id: string) {
 
 export async function downloadOriginal(draft: Draft) {
   const assets = await readAssets(draft.id)
-  if (!assets) throw Error(`${storageLabel}에 원본 파일이 없어요.`)
+  if (!assets) throw Error(`${storageLabel}에 원본 파일이 없습니다.`)
   const url = URL.createObjectURL(assets.pdf)
   const a = document.createElement("a")
   a.href = url

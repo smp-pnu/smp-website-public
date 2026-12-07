@@ -27,7 +27,7 @@ export const validFileId = (id: string) => /^[\w-]{10,200}$/.test(id)
 const transientError = () =>
   new HttpError(
     503,
-    "Drive 연결을 확인하지 못했어요. 잠시 후 다시 시도하거나 저장소 설정에서 다시 연결해 주세요.",
+    "Drive 연결을 확인하지 못했습니다. 잠시 후 다시 시도하거나 저장소 설정에서 다시 연결해 주세요.",
   )
 
 // Purpose- and origin-bound encryption; neither Google credentials nor resumable
@@ -139,7 +139,7 @@ export class DriveConnection {
       if (stage)
         throw new HttpError(
           503,
-          `Google ${stage}에 실패했어요 (HTTP ${response.status}). 저장소 메뉴에서 다시 연결해 주세요.`,
+          `Google ${stage}에 실패했습니다 (HTTP ${response.status}). 저장소 메뉴에서 다시 연결해 주세요.`,
         )
       throw transientError()
     }
@@ -198,7 +198,7 @@ export class DriveConnection {
   async checkFolder() {
     const ctx=await this.context(),grant=await this.grant()
     const folder=await this.request<{name:string;trashed:boolean;ownedByMe:boolean;appProperties?:Record<string,string>;permissions?:{role:string}[]}>(`/files/${ctx.folderId}?fields=name,trashed,ownedByMe,appProperties,permissions`)
-    if(folder.trashed)throw new HttpError(409,'PDF 저장 폴더가 Drive 휴지통에 있어요. 폴더를 복원한 뒤 다시 시도해 주세요.')
+    if(folder.trashed)throw new HttpError(409,'PDF 저장 폴더가 Drive 휴지통에 있습니다. 폴더를 복원한 뒤 다시 시도해 주세요.')
     if(!folder.ownedByMe||folder.appProperties?.smpAdmin!==ctx.namespace||folder.permissions?.some(p=>p.role!=='owner'))throw new HttpError(409,'PDF 저장 폴더의 소유권·공개 범위를 확인해 주세요.')
     if(grant&&folder.name!==grant.folderName)await this.vault.set('drive-grant',{...grant,folderName:folder.name})
   }
@@ -230,7 +230,7 @@ export class DriveConnection {
     if (prior && (prior.clientId !== clientId || prior.clientSecret !== clientSecret))
       throw new HttpError(
         409,
-        "등록된 앱을 바꾸면 기존 파일 접근이 끊길 수 있어요. 연결된 앱의 안전한 교체 절차가 필요합니다.",
+        "등록된 앱을 바꾸면 기존 파일 접근이 끊길 수 있습니다. 연결된 앱의 안전한 교체 절차가 필요합니다.",
       )
     await this.vault.set("drive-client", {
       clientId,
@@ -247,13 +247,13 @@ export class DriveConnection {
     if (!original || !originalGrant) throw new HttpError(409, "Drive 연결을 먼저 완료해 주세요.")
     const prior = await this.vault.open<Client>(original, "drive-client")
     const grant = await this.vault.open<Grant>(originalGrant, "drive-grant")
-    if (next.clientId !== prior.clientId) throw new HttpError(409, "기존 OAuth 앱과 같은 클라이언트 ID의 새 키만 교체할 수 있어요.")
+    if (next.clientId !== prior.clientId) throw new HttpError(409, "기존 OAuth 앱과 같은 클라이언트 ID의 새 키만 교체할 수 있습니다.")
     if (!grant.folderId || !validFileId(grant.folderId)) throw transientError()
     // Test the new secret with the current grant before overwriting anything.
     const token = await this.exchange(new URLSearchParams({grant_type:"refresh_token",refresh_token:grant.refreshToken,client_id:next.clientId,client_secret:next.clientSecret}))
     this.cachedToken = token.access_token
     const about = await this.request<{user:{emailAddress:string}}>("/about?fields=user(emailAddress)")
-    if (about.user?.emailAddress?.toLowerCase() !== this.env.DRIVE_ACCOUNT_EMAIL?.toLowerCase()) throw new HttpError(403, "학회 계정을 확인하지 못했어요.")
+    if (about.user?.emailAddress?.toLowerCase() !== this.env.DRIVE_ACCOUNT_EMAIL?.toLowerCase()) throw new HttpError(403, "학회 계정을 확인하지 못했습니다.")
     const folder = await this.request<{ownedByMe:boolean;trashed:boolean;appProperties?:Record<string,string>;permissions?:{role:string}[]}>(`/files/${grant.folderId}?fields=ownedByMe,trashed,appProperties,permissions`)
     if (!folder.ownedByMe || folder.trashed || folder.appProperties?.smpAdmin !== prior.namespace || !folder.permissions?.length || folder.permissions.some(p=>p.role!=="owner")) throw transientError()
     const encryptedClient = await this.vault.seal({...prior,...next},"drive-client")
@@ -268,7 +268,7 @@ export class DriveConnection {
       db.prepare("DELETE FROM drive_oauth"),
       ...securityEventStatements(db,this.now,"drive:rotate"),
       db.prepare("DELETE FROM mutation_checks WHERE token=?").bind(check),
-    ]) } catch { throw new HttpError(409, "연결 상태가 바뀌었어요. 기존 설정은 유지됩니다. 다시 확인해 주세요.") }
+    ]) } catch { throw new HttpError(409, "연결 상태가 바뀌었습니다. 기존 설정은 유지됩니다. 다시 확인해 주세요.") }
     return {ok:true}
   }
   async start(owner: string) {
@@ -317,7 +317,7 @@ export class DriveConnection {
     )
       throw new HttpError(
         400,
-        "Drive 연결 승인을 완료하지 못했어요. 저장소 메뉴에서 다시 시작해 주세요.",
+        "Drive 연결 승인을 완료하지 못했습니다. 저장소 메뉴에서 다시 시작해 주세요.",
       )
     const hash = await sha256(new TextEncoder().encode(state))
     const attempt = await this.env.ADMIN_DB.prepare(
@@ -325,7 +325,7 @@ export class DriveConnection {
     )
       .bind(hash, this.now)
       .first<{ owner: string; verifier_secret: string }>()
-    if (!attempt) throw new HttpError(400, "연결 요청이 만료됐거나 이미 사용됐어요.")
+    if (!attempt) throw new HttpError(400, "연결 요청이 만료됐거나 이미 사용됐습니다.")
     // Claim before exchanging the one-time code. Failed attempts require restart.
     const claimed = await this.env.ADMIN_DB.prepare(
       "UPDATE drive_oauth SET pending_secret='processing' WHERE state_hash=? AND pending_secret IS NULL RETURNING state_hash",
@@ -356,7 +356,7 @@ export class DriveConnection {
       if (!token.refresh_token)
         throw new HttpError(
           409,
-          "지속 연결 권한을 받지 못했어요. 저장소 메뉴에서 다시 승인해 주세요.",
+          "지속 연결 권한을 받지 못했습니다. 저장소 메뉴에서 다시 승인해 주세요.",
         )
       const pending: Grant = {
         refreshToken: token.refresh_token,
@@ -407,10 +407,10 @@ export class DriveConnection {
     )
       .bind(owner, this.now)
       .first<{ state_hash: string; pending_secret: string }>()
-    if (!row) throw new HttpError(409, "승인할 연결이 없어요. Google 연결부터 다시 시작해 주세요.")
+    if (!row) throw new HttpError(409, "승인할 연결이 없습니다. Google 연결부터 다시 시작해 주세요.")
     const pending = await this.vault.open<Grant>(row.pending_secret, `pending:${row.state_hash}`)
     if (pending.expires <= this.now)
-      throw new HttpError(409, "연결 요청이 만료됐어요. 다시 시작해 주세요.")
+      throw new HttpError(409, "연결 요청이 만료됐습니다. 다시 시작해 주세요.")
     const claimed = await this.env.ADMIN_DB.prepare(
       "UPDATE drive_oauth SET pending_secret='confirming' WHERE state_hash=? AND pending_secret=? RETURNING state_hash",
     )
@@ -434,7 +434,7 @@ export class DriveConnection {
           !folder.ownedByMe ||
           folder.appProperties?.smpAdmin !== client.namespace
         )
-          throw new HttpError(409, "기존 PDF 저장 폴더의 소유권을 확인하지 못했어요.")
+          throw new HttpError(409, "기존 PDF 저장 폴더의 소유권을 확인하지 못했습니다.")
       } else {
         // Idempotent folder recovery if the last confirmation response was lost.
         const q = `trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='smpAdmin' and value='${client.namespace}' }`
@@ -470,7 +470,7 @@ export class DriveConnection {
         verified.appProperties?.smpAdmin !== client.namespace ||
         verified.permissions?.some((p) => p.role !== "owner")
       )
-        throw new HttpError(409, "학회 계정의 비공개 PDF 저장 폴더를 확인하지 못했어요.")
+        throw new HttpError(409, "학회 계정의 비공개 PDF 저장 폴더를 확인하지 못했습니다.")
       await this.vault.set("drive-grant", { ...pending, folderId, folderName })
       await this.env.ADMIN_DB.prepare("DELETE FROM drive_oauth WHERE owner=?").bind(owner).run()
       return { ok: true }
@@ -529,7 +529,7 @@ export class DriveConnection {
   async quota() {
     // Upload admission always checks fresh capacity; dashboard caching must not weaken this guard.
     const { limit,usage,remaining } = await this.quotaDetails()
-    if (limit === null || remaining === null) throw new HttpError(409, "Drive 남은 용량을 확인하지 못해 새 업로드를 중단했어요.")
+    if (limit === null || remaining === null) throw new HttpError(409, "Drive 남은 용량을 확인하지 못해 새 업로드를 중단했습니다.")
     return {limit,usage,remaining}
   }
   async quotaDetails() {
@@ -544,7 +544,7 @@ export function parseDriveQuota(value?: { limit?: string; usage?: string; usageI
   const bytes = (v: unknown): number | null => typeof v === "string" && /^\d+$/.test(v) && Number.isSafeInteger(Number(v)) ? Number(v) : null
   const usage = bytes(value?.usage), limit = bytes(value?.limit), drive = bytes(value?.usageInDrive), trash = bytes(value?.usageInDriveTrash)
   if (usage === null || (value?.limit !== undefined && (limit === null || limit <= 0)))
-    throw new HttpError(409, "Google 계정 용량을 확인하지 못했어요. 잠시 후 다시 확인해 주세요.")
+    throw new HttpError(409, "Google 계정 용량을 확인하지 못했습니다. 잠시 후 다시 확인해 주세요.")
   const validDrive = drive !== null && drive <= usage ? drive : null
   return {limit,usage,remaining:limit===null?null:Math.max(0,limit-usage),drive:validDrive,
     trash:validDrive!==null && trash!==null && trash<=validDrive?trash:null,other:validDrive===null?null:usage-validDrive}

@@ -46,7 +46,7 @@ export class ContentOrderStore {
       || new Set(ids).size !== ids.length) return bad()
     const { active, order } = await this.snapshot()
     if (order.ids.length !== ids.length || order.ids.some((id) => !ids.includes(id)))
-      throw new HttpError(409, "목록이 달라졌어요. 새로고침 후 순서를 변경해 주세요.")
+      throw new HttpError(409, "목록이 달라졌습니다. 새로고침 후 순서를 변경해 주세요.")
     const pinned = new Set(active.filter((item) => item.pinned).map((item) => item.id))
     if (ids.some((id, index) => pinned.has(id) !== (index < pinned.size)))
       throw new HttpError(409, "고정 공지는 위에 유지됩니다. 같은 그룹 안에서 순서를 변경해 주세요.")

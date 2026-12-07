@@ -30,7 +30,7 @@ export async function photo(file: File) {
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
     const ctx = canvas.getContext("2d")
-    if (!ctx) throw Error("사진을 준비하지 못했어요.")
+    if (!ctx) throw Error("사진을 준비하지 못했습니다.")
     ctx.fillStyle = "#fff"
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height)

@@ -83,7 +83,7 @@ export class CloudStore {
         .bind(key, expires, max)
         .first()
       if (!accepted)
-        throw new HttpError(429, "요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.")
+        throw new HttpError(429, "요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.")
     }
   }
   async get(id: string, ready = true) {
@@ -92,7 +92,7 @@ export class CloudStore {
       .bind(id)
       .first<ObjectRow>()
     if (!row || (ready && row.status !== "ready"))
-      throw new HttpError(404, "리포트를 찾지 못했어요.")
+      throw new HttpError(404, "리포트를 찾지 못했습니다.")
     return row
   }
   async list(): Promise<Draft[]> {
@@ -133,7 +133,7 @@ export class CloudStore {
     const replacement = value.replace ? object(value.replace) : null
     const target = replacement ? await this.get(text(replacement.id, 36)) : null
     if (target && (target.revision !== replacement!.revision || JSON.parse(target.data).trashedAt))
-      throw new HttpError(409, "교체할 초안이 변경됐어요. 새로고침해 주세요.")
+      throw new HttpError(409, "교체할 초안이 변경됐습니다. 새로고침해 주세요.")
     if (target?.hash === hash) return { draft: JSON.parse(target.data) as Draft }
     const duplicate = target
       ? await this.db
@@ -218,7 +218,7 @@ export class CloudStore {
     if (!row)
       throw new HttpError(
         409,
-        `다른 업로드가 진행 중이거나 저장 한도(${drive ? 500 : 50}개·DB 파일 200MB)에 도달했어요. 중단된 업로드는 30분 뒤 정리 대상이 됩니다.`,
+        `다른 업로드가 진행 중이거나 저장 한도(${drive ? 500 : 50}개·DB 파일 200MB)에 도달했습니다. 중단된 업로드는 30분 뒤 정리 대상이 됩니다.`,
       )
     if (row.owner !== owner || row.pdf_bytes !== bytes)
       throw new HttpError(409, "기존 업로드 정보를 확인해 주세요.")
@@ -227,7 +227,7 @@ export class CloudStore {
   async stage(id: string, owner: string) {
     const row = await this.get(id, false)
     if (row.owner !== owner || row.status !== "staging" || !row.expires || row.expires <= this.now)
-      throw new HttpError(409, "업로드가 만료됐거나 이미 완료됐어요. 다시 선택해 주세요.")
+      throw new HttpError(409, "업로드가 만료됐거나 이미 완료됐습니다. 다시 선택해 주세요.")
     return row
   }
   async put(
@@ -243,7 +243,7 @@ export class CloudStore {
       .bind(row.id, kind, part)
       .first<{ hash: string }>()
     if (previous && previous.hash !== hash)
-      throw new HttpError(409, "같은 업로드의 파일 내용이 달라졌어요.")
+      throw new HttpError(409, "같은 업로드의 파일 내용이 달라졌습니다.")
     await this.db
       .prepare(
         `INSERT INTO chunks(object_id,kind,part,bytes,hash,data)
@@ -285,10 +285,10 @@ export class CloudStore {
           (p, i) => p.part !== i || p.bytes !== Math.min(chunkBytes, total - i * chunkBytes),
         )
       )
-        throw new HttpError(409, "파일 전송이 아직 끝나지 않았어요. 다시 선택하면 이어서 처리해요.")
+        throw new HttpError(409, "파일 전송이 아직 끝나지 않았습니다. 다시 선택하면 이어서 처리합니다.")
     }
     if ((await manifestHash(pdf)) !== row.hash)
-      throw new HttpError(400, "PDF 전송 검증에 실패했어요. 원본을 다시 선택해 주세요.")
+      throw new HttpError(400, "PDF 전송 검증에 실패했습니다. 원본을 다시 선택해 주세요.")
     const coverParts = await this.parts(id,"cover",true)
     validateCover(Buffer.concat(coverParts.map(p=>Buffer.from(p.data!,"base64"))),row.cover_bytes)
     // Read only the ends of the last two chunks: %%EOF may straddle their boundary.
@@ -302,7 +302,7 @@ export class CloudStore {
       .subarray(-2048)
       .toString("latin1")
     if (!tail.includes("%%EOF"))
-      throw new HttpError(400, "PDF 끝부분을 확인하지 못했어요. 완전한 원본을 선택해 주세요.")
+      throw new HttpError(400, "PDF 끝부분을 확인하지 못했습니다. 완전한 원본을 선택해 주세요.")
     const replacement = await this.db
       .prepare("SELECT target_id,revision FROM replacements WHERE upload_id=?")
       .bind(id)
@@ -400,7 +400,7 @@ export class CloudStore {
     const row = await this.get(id),
       draft = JSON.parse(row.data) as Draft
     if (row.revision !== revision)
-      throw new HttpError(409, "다른 창에서 변경됐어요. 목록을 새로고침해 주세요.")
+      throw new HttpError(409, "다른 창에서 변경됐습니다. 목록을 새로고침해 주세요.")
     let next: Draft | null
     try {
       next = applyCommand(draft, command(raw, draft.pages), new Date(this.now).toISOString())

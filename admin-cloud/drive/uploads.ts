@@ -30,7 +30,7 @@ type FileInfo = {
 const fileFields =
   "id,size,sha256Checksum,ownedByMe,trashed,parents,mimeType,appProperties,permissions"
 const conflict = () =>
-  new HttpError(409, "Drive 전송 상태가 달라졌어요. 같은 PDF를 다시 선택해 이어서 확인해 주세요.")
+  new HttpError(409, "Drive 전송 상태가 달라졌습니다. 같은 PDF를 다시 선택해 이어서 확인해 주세요.")
 export function safeUploadUrl(value: string) {
   try {
     const url = new URL(value)
@@ -46,7 +46,7 @@ export function safeUploadUrl(value: string) {
   } catch {
     /* Only a Google-issued resumable session is allowed. */
   }
-  throw new HttpError(503, "Drive 업로드 주소 검증에 실패했어요.")
+  throw new HttpError(503, "Drive 업로드 주소 검증에 실패했습니다.")
 }
 export class DriveUploads {
   readonly db
@@ -73,7 +73,7 @@ export class DriveUploads {
       .bind(lease, this.now + 120_000, id, this.now)
       .first()
     if (!claimed)
-      throw new HttpError(409, "이 파일의 전송을 확인 중이에요. 잠시 후 다시 시도해 주세요.")
+      throw new HttpError(409, "이 파일의 전송을 확인 중입니다. 잠시 후 다시 시도해 주세요.")
     try {
       return await work()
     } finally {
@@ -89,7 +89,7 @@ export class DriveUploads {
     const raw = object(input),
       expected = text(raw.rawSha256, 64)
     if (!/^[a-f0-9]{64}$/.test(expected))
-      throw new HttpError(400, "원본 파일 검증 값이 없어요. 관리자 화면을 새로고침해 주세요.")
+      throw new HttpError(400, "원본 파일 검증 값이 없습니다. 관리자 화면을 새로고침해 주세요.")
     const ctx = await this.connection.context()
     await this.connection.checkFolder()
     await this.db
@@ -105,7 +105,7 @@ export class DriveUploads {
       if (!upload.file_id) {
         const quota = await this.connection.quota()
         if (quota.remaining < row.pdf_bytes + 64 * 1024 * 1024)
-          throw new HttpError(409, "Drive 여유 공간이 부족해요. 64MB 이상의 여유를 확보해 주세요.")
+          throw new HttpError(409, "Drive 여유 공간이 부족합니다. 64MB 이상의 여유를 확보해 주세요.")
         const day = Math.floor(this.now / 86400000)
         const budget = await this.db
           .prepare(
@@ -114,7 +114,7 @@ export class DriveUploads {
           .bind(`drive-new:${day}`, (day + 1) * 86400000, driveDailyUploads)
           .first()
         if (!budget)
-          throw new HttpError(429, "Drive 새 원본 저장은 하루 10개까지 할 수 있어요.")
+          throw new HttpError(429, "Drive 새 원본 저장은 하루 10개까지 할 수 있습니다.")
         const ids = await this.connection.request<{ ids: string[] }>(
           "/files/generateIds?count=1&space=drive&type=files",
         )
@@ -167,7 +167,7 @@ export class DriveUploads {
         await response.body?.cancel()
         throw new HttpError(
           503,
-          "Drive 업로드를 시작하지 못했어요. 같은 파일로 다시 시도해 주세요.",
+          "Drive 업로드를 시작하지 못했습니다. 같은 파일로 다시 시도해 주세요.",
         )
       }
       const session = safeUploadUrl(response.headers.get("location") ?? "")
@@ -188,7 +188,7 @@ export class DriveUploads {
       file.appProperties?.identity !== identity ||
       file.permissions?.some((p) => p.role !== "owner")
     )
-      throw new HttpError(409, "학회 전용 파일의 소유권·공개 범위를 확인하지 못했어요.")
+      throw new HttpError(409, "학회 전용 파일의 소유권·공개 범위를 확인하지 못했습니다.")
   }
   async verify(row: ObjectRow, upload: Upload) {
     const ctx = await this.connection.context()
@@ -201,7 +201,7 @@ export class DriveUploads {
       Number(file.size) !== row.pdf_bytes ||
       file.sha256Checksum !== upload.expected_sha256
     )
-      throw new HttpError(409, "Drive 원본의 크기 또는 SHA-256이 달라요. 기존 승인본은 유지됩니다.")
+      throw new HttpError(409, "Drive 원본의 크기 또는 SHA-256이 다릅니다. 기존 승인본은 유지됩니다.")
     await this.db
       .prepare("UPDATE drive_uploads SET offset=?,verified=1,source_sha256=? WHERE object_id=?")
       .bind(row.pdf_bytes, file.sha256Checksum, row.id)
@@ -221,7 +221,7 @@ export class DriveUploads {
         .bind(row.id, part)
         .first<{ hash: string; bytes: number }>()
       if (previous && (previous.hash !== hash || previous.bytes !== bytes.length))
-        throw new HttpError(409, "같은 업로드의 PDF 내용이 달라졌어요.")
+        throw new HttpError(409, "같은 업로드의 PDF 내용이 달라졌습니다.")
       await this.db
         .prepare(
           "INSERT OR IGNORE INTO drive_upload_parts(object_id,part,bytes,hash) VALUES(?,?,?,?)",
@@ -288,7 +288,7 @@ export class DriveUploads {
         await response.body?.cancel()
         throw new HttpError(
           503,
-          "Drive 전송이 완료되지 않았어요. 같은 PDF를 다시 선택하면 이어서 확인합니다.",
+          "Drive 전송이 완료되지 않았습니다. 같은 PDF를 다시 선택하면 이어서 확인합니다.",
         )
       }
       const received = this.offset(response)
@@ -299,7 +299,7 @@ export class DriveUploads {
         .bind(received, row.id)
         .run()
       if (received !== end)
-        throw new HttpError(503, "Drive가 파일 일부를 받았어요. 같은 PDF로 이어서 전송해 주세요.")
+        throw new HttpError(503, "Drive가 파일 일부를 받았습니다. 같은 PDF로 이어서 전송해 주세요.")
     })
   }
   offset(response: Response) {
@@ -321,7 +321,7 @@ export class DriveUploads {
     const start = part * chunkBytes,
       end = Math.min(file.pdf_bytes, start + chunkBytes) - 1
     if (!Number.isSafeInteger(part) || part < 0 || start >= file.pdf_bytes)
-      throw new HttpError(404, "파일 조각이 없어요.")
+      throw new HttpError(404, "파일 조각이 없습니다.")
     const response = await this.connection.fetch(
       `https://www.googleapis.com/drive/v3/files/${file.file_id}?alt=media`,
       {
@@ -336,7 +336,7 @@ export class DriveUploads {
       !(response.status === 200 && start === 0 && end + 1 === file.pdf_bytes)
     ) {
       await response.body?.cancel()
-      throw new HttpError(503, "Drive 원본을 읽지 못했어요. 저장소 연결을 확인해 주세요.")
+      throw new HttpError(503, "Drive 원본을 읽지 못했습니다. 저장소 연결을 확인해 주세요.")
     }
     if (
       response.status === 206 &&
@@ -391,7 +391,7 @@ export class DriveUploads {
         )
         this.checkFile(remote, file.file_id, file.folder_id, ctx.namespace, file.identity)
         if (remote.sha256Checksum !== file.source_sha256)
-          throw new HttpError(409, "원본이 변경되어 자동 삭제를 중단했어요.")
+          throw new HttpError(409, "원본이 변경되어 자동 삭제를 중단했습니다.")
         if (!remote.trashed)
           await this.connection.request(`/files/${file.file_id}?fields=id,trashed`, {
             method: "PATCH",

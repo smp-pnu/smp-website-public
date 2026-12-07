@@ -20,14 +20,14 @@ export const sizeLabel = (bytes: number) => bytes < 1024 * 1024 ? `${Math.ceil(b
 export const statusOf = (draft: Draft) => draft.trashedAt ? "휴지통" : draft.approvedRevision === draft.revision ? "입력 승인" : "검토 대기"
 
 export function validateFile(file: Pick<File, "name" | "size" | "type">) {
-  if (!/\.pdf$/i.test(file.name)) throw Error("PDF 파일만 추가할 수 있어요.")
+  if (!/\.pdf$/i.test(file.name)) throw Error("PDF 파일만 추가할 수 있습니다.")
   if (file.type && !["application/pdf", "application/octet-stream"].includes(file.type)) throw Error("PDF 형식을 확인해 주세요.")
-  if (file.size < 8) throw Error("파일이 비어 있거나 손상됐어요.")
-  if (file.size > limits.fileBytes) throw Error("PDF는 한 개당 32 MB까지 처리해요.")
+  if (file.size < 8) throw Error("파일이 비어 있거나 손상됐습니다.")
+  if (file.size > limits.fileBytes) throw Error("PDF는 한 개당 32 MB까지 처리합니다.")
 }
 export function checkCapacity(drafts: Draft[], bytes: number) {
-  if (drafts.length >= limits.drafts) throw Error("시험 저장 한도 50개에 도달했어요. 휴지통의 불필요한 자료를 정리해 주세요.")
-  if (drafts.reduce((sum, item) => sum + item.storedBytes, 0) + bytes > limits.totalBytes) throw Error("브라우저 시험 저장 한도 200 MB에 도달했어요.")
+  if (drafts.length >= limits.drafts) throw Error("시험 저장 한도 50개에 도달했습니다. 휴지통의 불필요한 자료를 정리해 주세요.")
+  if (drafts.reduce((sum, item) => sum + item.storedBytes, 0) + bytes > limits.totalBytes) throw Error("브라우저 시험 저장 한도 200 MB에 도달했습니다.")
 }
 export function validDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value
@@ -43,7 +43,7 @@ export function reviewErrors(fields: Fields) {
   if (!/^\d{4}-[12]$/.test(fields.semester)) errors.push("학기를 2026-2 형식으로 입력해 주세요.")
   if (!fields.author.trim()) errors.push("작성자 또는 팀을 입력해 주세요.")
   if (fields.reportType !== "산업분석" && !fields.company.trim()) errors.push("기업명을 확인해 주세요.")
-  if (fields.ticker && !/^\d{6}$/.test(fields.ticker)) errors.push("종목코드는 앞자리 0을 포함한 6자리예요.")
+  if (fields.ticker && !/^\d{6}$/.test(fields.ticker)) errors.push("종목코드는 앞자리 0을 포함한 6자리입니다.")
   if (!fields.notRated && !fields.targetPrice.trim()) errors.push("목표주가를 입력하거나 Not Rated를 선택해 주세요.")
   return errors
 }
@@ -79,7 +79,7 @@ export function applyCommand(draft: Draft, command: DraftCommand, now: string): 
     case "edit": return editDraft(draft, command.fields, now)
     case "approve": return approveDraft(draft, command.reviewed, now)
     case "trash": return trashDraft(draft, command.trashed, now)
-    case "remove": if (!draft.trashedAt) throw Error("휴지통에서만 영구 삭제할 수 있어요."); return null
+    case "remove": if (!draft.trashedAt) throw Error("휴지통에서만 영구 삭제할 수 있습니다."); return null
     case "reanalyze": return { ...draft, fields: command.fields, evidence: command.evidence, warnings: command.warnings,
       revision: draft.revision + 1, approvedRevision: null, approvedAt: null, updatedAt: now }
   }

@@ -24,12 +24,12 @@ export function FileInventoryPanel({onComplete}:{onComplete:()=>void}) {
       const {pdf}=await readAssets(file.migrateUpload),rawSha256=await sha256(new Uint8Array(await pdf.arrayBuffer())),base=`/storage/migrate/${file.assetId}`
       const start=await(await api(`${base}/start`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rawSha256})})).json()
       if(!start.done) {
-        if(!Number.isInteger(start.parts)||start.parts<1||start.parts>128)throw Error('원본 크기를 확인하지 못했어요.')
+        if(!Number.isInteger(start.parts)||start.parts<1||start.parts>128)throw Error('원본 크기를 확인하지 못했습니다.')
         for(let i=0;i<start.parts;i++){setProgress(`Drive에 원본 복사 중 · ${Math.round(i/start.parts*100)}%`);await api(`${base}/${i}`,{method:'POST'})}
         setProgress('Drive 원본 검증 및 연결 전환 중…');await api(`${base}/finish`,{method:'POST'})
       }
       setProgress('Drive 이전 완료 · 기존 게시글과 PDF 내용을 유지했습니다.');setRefresh(n=>n+1);onComplete()
-    } catch(e){setError(`${(e as Error).message} 완료 전의 DB 원본은 그대로 유지됩니다. 같은 버튼으로 다시 시도할 수 있어요.`);setProgress('')}
+    } catch(e){setError(`${(e as Error).message} 완료 전의 DB 원본은 그대로 유지됩니다. 같은 버튼으로 다시 시도할 수 있습니다.`);setProgress('')}
     finally{setBusy('')}
   }
   return <section className="ops-panel inventory-panel" aria-busy={!!busy}>

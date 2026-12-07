@@ -30,12 +30,17 @@ export function reportCompany(item: ResearchFields) {
 }
 
 export function researchFacts(summary: string) {
-  const find = (pattern: RegExp) => summary.match(pattern)?.[1].trim()
   // A middle dot can be part of a value (e.g. 2015·2016년). Only a
-  // space-delimited dot separates the legacy summary's fields.
-  const targetYear = find(/타겟년도\s*[:：]\s*([^\n]+?)(?=\s+·\s+|$|\n)/i)
-  const targetPrice = find(/(?:target\s*price|목표주가)\s*[:：]\s*([^\n]+?)(?=\s+·\s+|$|\n)/i)
-  const upside = find(/상승여력\s*[:：]\s*([^\n]+?)(?=\s+·\s+|$|\n)/i)
+  // space-delimited dot separates the summary's fields.
+  const parts = summary.split(/\s+·\s+|\n/)
+  const find = (label: string) =>
+    summary.match(new RegExp(`(?:${label})\\s*[:：]\\s*([^\\n]+?)(?=\\s+·\\s+|$|\\n)`, "i"))?.[1].trim()
+    // The admin wrote "목표년도 2027 · 목표주가 79,500원" without colons for a
+    // while. Read those too, but only a field that opens with a figure.
+    ?? parts.map(part => part.match(new RegExp(`^\\s*(?:${label})\\s+([+-]?\\d.*)$`, "i"))?.[1].trim()).find(Boolean)
+  const targetYear = find("(?:타겟|목표)\\s*[년연]도")
+  const targetPrice = find("target\\s*price|목표\\s*주가")
+  const upside = find("상승\\s*여력")
   const notRated = /\bnot\s+rated\b/i.test(summary)
   return { targetYear, targetPrice: notRated ? undefined : targetPrice, upside: notRated ? undefined : upside, notRated }
 }

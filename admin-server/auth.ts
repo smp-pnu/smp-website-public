@@ -24,16 +24,16 @@ export class Auth {
   }
   admin() { return this.store.db.prepare("SELECT username,password FROM admins WHERE id=1").get() as { username: string; password: string } | undefined }
   private start() {
-    if (this.busy) throw new HttpError(429, "로그인을 처리 중이에요. 잠시 후 시도해 주세요.")
+    if (this.busy) throw new HttpError(429, "로그인을 처리 중입니다. 잠시 후 시도해 주세요.")
     this.store.rate("login", this.now(), 10, 15 * 60_000)
     this.busy = true
   }
   async setup(input: unknown) {
     const data = object(input)
-    if (this.admin()) throw new HttpError(409, "관리자 설정이 이미 완료됐어요. 로그인해 주세요.")
+    if (this.admin()) throw new HttpError(409, "관리자 설정이 이미 완료됐습니다. 로그인해 주세요.")
     this.start()
     try {
-      if (!equal(hash(text(data.setupKey, 100)), hash(this.setupKey))) throw new HttpError(403, "초기 설정 키가 맞지 않아요.")
+      if (!equal(hash(text(data.setupKey, 100)), hash(this.setupKey))) throw new HttpError(403, "초기 설정 키가 맞지 않습니다.")
       const username = text(data.username, 64).toLowerCase()
       const password = typeof data.password === "string" ? data.password : ""
       if (!/^[a-z0-9][a-z0-9._@-]{2,63}$/.test(username) || password.length < 10 || password.length > 128) throw new HttpError(400, "아이디는 영문·숫자 3~64자, 비밀번호는 10~128자로 입력해 주세요.")
@@ -70,7 +70,7 @@ export class Auth {
     const row = /^[A-Za-z0-9_-]{43}$/.test(raw) ? this.store.db.prepare("SELECT created,touched FROM sessions WHERE hash=?").get(key) : undefined
     if (!row || Number(row.created) <= now - ABSOLUTE || Number(row.touched) <= now - IDLE) {
       if (row) this.store.db.prepare("DELETE FROM sessions WHERE hash=?").run(key)
-      if (required) throw new HttpError(401, "로그인이 필요하거나 세션이 만료됐어요.")
+      if (required) throw new HttpError(401, "로그인이 필요하거나 세션이 만료됐습니다.")
       return null
     }
     if (now - Number(row.touched) > 60_000) this.store.db.prepare("UPDATE sessions SET touched=? WHERE hash=?").run(now, key)
@@ -78,7 +78,7 @@ export class Auth {
   }
   verifyCsrf(request: Request) {
     const session = this.session(request)!
-    if (!equal(request.headers.get("x-csrf-token") ?? "", session.csrf)) throw new HttpError(403, "요청 인증이 만료됐어요. 화면을 새로고침해 주세요.")
+    if (!equal(request.headers.get("x-csrf-token") ?? "", session.csrf)) throw new HttpError(403, "요청 인증이 만료됐습니다. 화면을 새로고침해 주세요.")
     return session
   }
   logout(request: Request) {

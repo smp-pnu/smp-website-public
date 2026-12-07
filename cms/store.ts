@@ -160,7 +160,7 @@ export class CmsStore {
       .prepare(`${select} WHERE e.id=?`)
       .bind(id)
       .first<Row>();
-    if (!row) throw new HttpError(404, "자료를 찾지 못했어요.");
+    if (!row) throw new HttpError(404, "자료를 찾지 못했습니다.");
     const entry = decode(row);
     entry.draft = await resolvePdfSource(this.db, entry.draft);
     if (entry.kind === "research") {
@@ -181,7 +181,7 @@ export class CmsStore {
       .prepare("SELECT count(*) AS n FROM cms_entries")
       .first<{ n: number }>();
     if ((count?.n ?? 0) >= cmsLimits.entries)
-      throw new HttpError(409, "관리 자료 한도에 도달했어요.");
+      throw new HttpError(409, "관리 자료 한도에 도달했습니다.");
     const id = crypto.randomUUID().replaceAll("-", ""),
       date = new Date(this.now).toISOString(),
       p = input as Payload;
@@ -237,7 +237,7 @@ export class CmsStore {
     if (!result)
       throw new HttpError(
         409,
-        "다른 변경이 저장됐어요. 새로고침 후 다시 확인해 주세요.",
+        "다른 변경이 저장됐습니다. 새로고침 후 다시 확인해 주세요.",
       );
     // Editing never replaces the approved public edition. An in-flight job is
     // invalidated by its revision check, so an old PDF cannot overwrite a new edit.
@@ -251,7 +251,7 @@ export class CmsStore {
     if (entry.revision !== revision || entry.trashedAt)
       throw new HttpError(
         409,
-        "자료가 변경됐거나 휴지통에 있어요. 새로고침해 주세요.",
+        "자료가 변경됐거나 휴지통에 있습니다. 새로고침해 주세요.",
       );
   }
   async approve(id: string, revision: number) {
@@ -267,7 +267,7 @@ export class CmsStore {
     )
       throw new HttpError(
         400,
-        "게시일이 아직 오지 않았어요. 해당 날짜에 게시해 주세요.",
+        "게시일이 아직 오지 않았습니다. 해당 날짜에 게시해 주세요.",
       );
     const needsAssets =
       e.kind === "research" &&

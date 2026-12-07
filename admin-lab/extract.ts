@@ -52,7 +52,7 @@ export function extractFields(filename: string, pages: string[]) {
       for (const field of ["company", "ticker", "industry"] as const) evidence.push({ field, source: "기존 기업표 대조 · 최신 시세 조회 아님", excerpt: `${record.company} (${record.ticker}) · ${record.industry}` })
     } else {
       fields.company = filenameCompany
-      warnings.push("분석 대상 기업·종목코드를 확정하지 못했어요. 원문과 직접 대조해 주세요.")
+      warnings.push("분석 대상 기업·종목코드를 확정하지 못했습니다. 원문과 직접 대조해 주세요.")
     }
   }
   if (fields.company && fields.ticker) {
@@ -88,11 +88,11 @@ export function extractFields(filename: string, pages: string[]) {
   fields.targetPrice = add("targetPrice", /(?:목표\s*주가|Target\s*price)\s*[:：]?\s*((?:₩[ \t]*)?\d+(?:[ \t]*,[ \t]*\d{3})*(?:[ \t]*\.[ \t]*\d+)?[ \t]*(?:원|KRW)?)(?![ \t]*[,\d])/i).replace(/\s*,\s*/g, ",").replace(/\s*\.\s*/g, ".").trim()
   fields.upside = add("upside", /(?:상승\s*여력|Upside)\s*[:：]?\s*([+-]?\d+(?:\s*\.\s*\d+)?\s*%)/i).replace(/\s*\.\s*/g, ".").replace(/\s*%/, "%")
   if (/\bnot\s+rated\b/i.test(text)) {
-    if (fields.targetPrice) warnings.push("목표주가와 Not Rated가 함께 발견됐어요. 어느 의견이 해당 보고서의 것인지 확인해 주세요.")
+    if (fields.targetPrice) warnings.push("목표주가와 Not Rated가 함께 발견됐습니다. 어느 의견이 해당 보고서의 것인지 확인해 주세요.")
     else { fields.notRated = true; fields.upside = "" }
   }
-  if (!fields.date) warnings.push("발표일을 확정하지 못했어요. 업로드한 오늘 날짜를 대신 넣지 않았어요.")
-  if (!fields.targetPrice && !fields.notRated) warnings.push("목표주가를 찾지 못했어요. 원문 확인 후 직접 입력하거나 Not Rated를 선택해 주세요.")
-  if (text.replace(/\s/g, "").length < 40) warnings.push("추출된 텍스트가 적어요. 스캔 PDF는 표지를 보고 직접 입력해 주세요.")
+  if (!fields.date) warnings.push("발표일을 확정하지 못했습니다. 업로드한 오늘 날짜를 대신 넣지 않았습니다.")
+  if (!fields.targetPrice && !fields.notRated) warnings.push("목표주가를 찾지 못했습니다. 원문 확인 후 직접 입력하거나 Not Rated를 선택해 주세요.")
+  if (text.replace(/\s/g, "").length < 40) warnings.push("추출된 텍스트가 적습니다. 스캔 PDF는 표지를 보고 직접 입력해 주세요.")
   return { fields, evidence, warnings }
 }

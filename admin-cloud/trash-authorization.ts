@@ -13,7 +13,7 @@ export class TrashAuthorization {
   const data=object(input),items=data.items
   if(!Array.isArray(items)||!items.length||items.length>100)throw new HttpError(400,'삭제할 자료를 다시 확인해 주세요.')
   const normalized=items.map(v=>{const item=object(v);if(typeof item.id!=='string'||!/^[a-f0-9]{32}$/.test(item.id)||!Number.isSafeInteger(item.revision)||Number(item.revision)<1)throw new HttpError(400,'삭제 대상을 확인해 주세요.');return {id:item.id,revision:Number(item.revision)}})
-  if(new Set(normalized.map(v=>v.id)).size!==normalized.length)throw new HttpError(400,'삭제 대상이 중복됐어요.')
+  if(new Set(normalized.map(v=>v.id)).size!==normalized.length)throw new HttpError(400,'삭제 대상이 중복됐습니다.')
   const epoch=await this.epoch()
   await new StepUp(this.db,this.now).consume(request,data.stepUpToken,epoch,await trashPurpose(normalized))
   const token=randomToken(),remaining=Object.fromEntries(normalized.map(v=>[v.id,v.revision]))
@@ -29,6 +29,6 @@ export class TrashAuthorization {
   const row=await this.db.prepare(`UPDATE admin_purge_batches SET remaining=json_remove(remaining,?)
     WHERE hash=? AND session=? AND epoch=? AND expires>? AND json_extract(remaining,?)=? RETURNING hash`)
     .bind(`$."${value.id}"`,await sha256(new TextEncoder().encode(value.token)),await sessionBinding(request),await this.epoch(),this.now,`$."${value.id}"`,value.revision).first()
-  if(!row)throw new HttpError(403,'삭제 승인이 만료됐거나 대상이 바뀌었어요. 다시 확인해 주세요.')
+  if(!row)throw new HttpError(403,'삭제 승인이 만료됐거나 대상이 바뀌었습니다. 다시 확인해 주세요.')
  }
 }

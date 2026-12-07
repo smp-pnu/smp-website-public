@@ -140,7 +140,7 @@ function recruitment(value: unknown): Recruitment {
     throw new HttpError(
       400,
       /reversed/.test(reason)
-        ? "접수 종료는 접수 시작보다 늦어야 해요."
+        ? "접수 종료는 접수 시작보다 늦어야 합니다."
         : /Invalid recruitment date/.test(reason)
           ? "접수 시작·종료 날짜를 다시 입력해 주세요."
           : "모집 기수·일정·필수 문구와 지원 링크를 확인해 주세요.",
@@ -156,7 +156,7 @@ export async function cmsApi(
   now: number,
 ) {
   if (!env.CMS_DB)
-    throw new HttpError(404, "관리 자료 연결을 준비하고 있어요.");
+    throw new HttpError(404, "관리 자료 연결을 준비하고 있습니다.");
   const db = env.CMS_DB,
     store = new CmsStore(db, now),
     url = new URL(request.url),
@@ -331,7 +331,7 @@ export async function cmsApi(
       .prepare("SELECT data,mime FROM cms_assets WHERE id=?")
       .bind(assetMatch[1])
       .first<{ data: string; mime: string }>();
-    if (!row) throw new HttpError(404, "파일이 없어요.");
+    if (!row) throw new HttpError(404, "파일이 없습니다.");
     return new Response(Buffer.from(row.data, "base64"), {
       headers: {
         "Content-Type": row.mime,
@@ -343,7 +343,7 @@ export async function cmsApi(
     /^\/api\/cms\/entry\/([a-f0-9]{32})(?:\/(approve|withdraw|trash|restore|image|file|move))?$/.exec(
       path,
     );
-  if (!m) throw new HttpError(404, "요청한 기능이 없어요.");
+  if (!m) throw new HttpError(404, "요청한 기능이 없습니다.");
   const id = m[1],
     action = m[2];
   if (!action && method === "GET") return json(await store.get(id));
@@ -358,7 +358,7 @@ export async function cmsApi(
   if ((action === "image" || action === "file") && method === "POST") {
     const e = await store.get(id);
     if (e.trashedAt)
-      throw new HttpError(409, "휴지통 자료에는 사진을 추가할 수 없어요.");
+      throw new HttpError(409, "휴지통 자료에는 사진을 추가할 수 없습니다.");
     const bytes = await readBytes(
       action === "image" ? cmsLimits.assetBytes : 1400000,
     );
@@ -374,7 +374,7 @@ export async function cmsApi(
     if (!mime)
       throw new HttpError(
         400,
-        "첨부파일은 1.4 MB 이하 PDF 또는 ZIP만 지원해요.",
+        "첨부파일은 1.4 MB 이하 PDF 또는 ZIP만 지원합니다.",
       );
     let name = "attachment";
     try {
@@ -386,7 +386,7 @@ export async function cmsApi(
       .prepare("SELECT COALESCE(sum(bytes),0) AS n FROM cms_assets")
       .first<{ n: number }>();
     if ((used?.n ?? 0) + bytes.length > cmsLimits.assetsBytes)
-      throw new HttpError(413, "사진 저장 한도에 도달했어요.");
+      throw new HttpError(413, "사진 저장 한도에 도달했습니다.");
     const asset = crypto.randomUUID().replaceAll("-", "");
     await db
       .prepare(
@@ -477,5 +477,5 @@ export async function cmsApi(
       return json(await store.get(id));
     }
   }
-  throw new HttpError(405, "지원하지 않는 요청이에요.");
+  throw new HttpError(405, "지원하지 않는 요청입니다.");
 }

@@ -127,19 +127,18 @@ export function EntryEditor({
                     <input
                       type="checkbox"
                       checked={member?.roles?.includes(role as never) ?? false}
-                      onChange={(e) =>
-                        change(
-                          "roles",
-                          e.target.checked
-                            ? [...(member?.roles ?? []), role]
-                            : (member?.roles ?? []).filter((r) => r !== role),
-                        )
-                      }
+                      onChange={(e) => {
+                        // One person is not both 회장 and 부회장: choosing one releases the other.
+                        const rival = role === "회장" ? "부회장" : role === "부회장" ? "회장" : "";
+                        const kept = (member?.roles ?? []).filter((r) => r !== role && !(e.target.checked && r === rival));
+                        change("roles", e.target.checked ? [...kept, role] : kept);
+                      }}
                     />
                     {role}
                   </label>
                 ))}
               </div>
+              <small>회장과 부회장은 둘 중 하나만 선택할 수 있습니다.</small>
             </div>
             <div className="cms-field">
               <span>프로필 사진</span>

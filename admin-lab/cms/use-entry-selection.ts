@@ -3,6 +3,8 @@ import type { Entry } from "../../cms/model";
 import { useConfirmation } from "../confirm";
 import {
   actionLabels,
+  actionNouns,
+  actionQuestions,
   canApply,
   runCmsBatch,
   selectEntries,
@@ -71,9 +73,9 @@ export function useEntrySelection({
     };
     if (
       !(await confirm(
-        `${targets.length}개를 ${actionLabels[action]} 처리할까요? ${explanations[action]}${checked.length > targets.length ? ` 이미 해당 상태이거나 준비 중인 ${checked.length - targets.length}개는 제외합니다.` : ""}`,
+        `${explanations[action]}${checked.length > targets.length ? ` 이미 해당 상태이거나 준비 중인 ${checked.length - targets.length}개는 제외합니다.` : ""}`,
         {
-          title: `선택 자료 ${actionLabels[action]}`,
+          title: `${targets.length}개를 ${actionQuestions[action]}`,
           acceptLabel: `${targets.length}개 ${actionLabels[action]}`,
           preview: targets.map((e) => title(e)).join("\n"),
           previewLabel: "처리할 자료 목록",
@@ -103,7 +105,7 @@ export function useEntrySelection({
         ]);
         setChecked((previous) => previous.filter((e) => left.has(e.id)));
         setMessage(
-          `${result.completed.length}개 ${actionLabels[action]} 요청을 완료했습니다.${result.pending ? ` 이 중 ${result.pending}개는 PDF 준비 후 공개됩니다.` : ""}${result.remaining.length ? ` ${result.remaining.length}개는 아직 처리하지 않았습니다.` : ""}`,
+          `${result.completed.length}개 ${actionNouns[action]} 요청을 완료했습니다.${result.pending ? ` 이 중 ${result.pending}개는 PDF 준비 후 공개됩니다.` : ""}${result.remaining.length ? ` ${result.remaining.length}개는 아직 처리하지 않았습니다.` : ""}`,
         );
       } finally {
         setBatchProgress(null);

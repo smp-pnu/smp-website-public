@@ -13,6 +13,7 @@ import { SiteAnalytics } from "./site-analytics"
 
 const names: Record<Kind,string> = {research:"리포트",notice:"공지사항",members:"회원 명단"}
 const time = (value: number | null) => value ? new Date(value).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "아직 확인하지 못함"
+export type OperationsView = "overview"|"traffic"|"storage"
 type Props = { onReportAnalytics?: (range:SiteRange,metric:"views"|"downloads")=>void; onNavigate: (kind: Kind, state?: string) => void; onStorage: () => void; onUpload: () => void }
 type State<T> = { snapshot: Snapshot<T> | null; error: string }
 
@@ -29,10 +30,9 @@ function SnapshotNote({snapshot,error,label}:{snapshot:Snapshot<unknown>|null;er
   if(snapshot?.stale) return <p className="ops-warning" role="status">{snapshot.value ? `${label} 최신 조회를 완료하지 못해 이전 확인값을 표시합니다.` : `${label}를 확인하지 못했거나 다른 화면에서 확인 중입니다.`} 잠시 후 새로고침해 주세요.</p>
   return null
 }
-export function OperationsDashboard(props: Props) {
+export function OperationsDashboard({view,onView:setView,...props}: Props & {view:OperationsView;onView:(view:OperationsView)=>void}) {
   const [overview,setOverview] = useState<State<DashboardData>>({snapshot:null,error:""})
   const [drive,setDrive] = useState<State<DriveCapacity>>({snapshot:null,error:""})
-  const [view,setView] = useState<"overview"|"traffic"|"storage">("overview")
   const [tick,setTick] = useState(0), [loading,setLoading] = useState(true)
   useEffect(()=>{
     let live = true

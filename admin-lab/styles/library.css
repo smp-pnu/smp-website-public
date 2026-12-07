@@ -53,7 +53,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: #747c86;
+  color: #676e77;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -64,7 +64,7 @@
 }
 .list-tabs button span {
   font-size: 11px;
-  color: #747f8c;
+  color: #656f7a;
   font-variant-numeric: tabular-nums;
 }
 .list-tabs button[aria-pressed="true"] span {
@@ -83,7 +83,7 @@
   border: 1px solid #d4dae1;
   border-radius: 5px;
   padding: 7px 10px;
-  color: #818a95;
+  color: #676e77;
   width: 360px;
   max-width: 100%;
 }
@@ -102,12 +102,12 @@
   line-height: 1.6;
 }
 .search-field input::placeholder {
-  color: #9aa1aa;
+  color: #696e74;
 }
 .clear-search {
   border: 0;
   background: none;
-  color: #747e89;
+  color: #656e78;
   font-size: 18px;
   line-height: 1;
 }
@@ -196,7 +196,7 @@
 .report-link small {
   display: block;
   font-size: 11px;
-  color: #727c87;
+  color: #656e78;
   margin-top: 5px;
 }
 .report-thumb {
@@ -218,7 +218,7 @@
 .row-arrow {
   width: 25px;
   padding-left: 0 !important;
-  color: #a2aab3 !important;
+  color: #858b93 !important;
 }
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -240,7 +240,7 @@
 }
 .status.trashed {
   background: #eef0f3;
-  color: #727b87;
+  color: #666e79;
 }
 .table-empty {
   display: flex;
@@ -249,7 +249,7 @@
   justify-content: center;
   min-height: 220px;
   padding: 35px 20px;
-  color: #a2aab4;
+  color: #696e75;
   text-align: center;
 }
 .table-empty strong {
@@ -260,7 +260,7 @@
 }
 .table-empty p {
   font-size: 12px;
-  color: #89929d;
+  color: #676e77;
   margin: 5px 0 0;
 }
 .list-footer {
@@ -270,14 +270,14 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 11px;
-  color: #737d88;
+  color: #666f78;
 }
 .list-help {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 20px;
-  color: #707b87;
+  color: #656f7a;
   font-size: 11px;
   padding: 15px 2px;
 }
@@ -298,7 +298,7 @@
   gap: 15px;
   margin: -7px 0 18px;
   font-size: 12px;
-  color: #9098a1;
+  color: #686e75;
 }
 .detail-navigation > span {
   padding-left: 15px;
