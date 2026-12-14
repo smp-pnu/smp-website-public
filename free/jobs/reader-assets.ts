@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { createHash } from "node:crypto"
 import { preparedReader, readerPdfParts, readerPackSource } from "../../lib/report-reader"
 import readerLimits from "../reader-storage-limits.json"
@@ -8,6 +8,48 @@ import type { PagePackAsset } from '../../lib/pdf-page-pack'
 // All complete editions are retained; only optional duplicate PDFs rotate.
 export const readerAssetBudget = readerLimits
 type Candidate={id:string;date:string;cover:unknown;requiredOriginal?:boolean}
+// A withdrawn or not-yet-public report keeps its prepared edition in the
+// private cache, never in the deployment, so publishing it again reuses it.
+export type HeldEdition={id:string;date:string;cover:unknown}
+export const readerDeployManifest=".smp-cache/reader-deploy.json"
+const readerCache=".smp-cache/reader-pdfs"
+function editionFiles(id:string,cover:unknown) {
+  if(!/^[a-f0-9]{32}$/.test(id))return []
+  const reader=preparedReader(id,(cover as {reader?:unknown}|null)?.reader),files:{path:string;bytes:number}[]=[]
+  if(reader?.pagePack)files.push({path:reader.pagePack.url.slice('/_reader-pdfs/'.length),bytes:reader.pagePack.bytes})
+  if(reader?.pdf)for(const part of readerPdfParts(reader.pdf))files.push({path:part.url.slice('/_reader-pdfs/'.length),bytes:part.bytes})
+  const safe=new RegExp(`^${id}/[a-f0-9]{64}(\\.pdf|\\.pack|\\.\\d{4}\\.bin)$`)
+  return files.filter(file=>safe.test(file.path))
+}
+// True when the files a published reader requires are cached intact. When the
+// page pack (or a required original) is missing, the edition is prepared again.
+export async function readerEditionPresent(id:string,cover:unknown,requiredOriginal=false) {
+  if(!/^[a-f0-9]{32}$/.test(id))return false
+  const reader=preparedReader(id,(cover as {reader?:unknown}|null)?.reader)
+  if(!reader)return true
+  const local=(url:string)=>`${readerCache}/${url.slice('/_reader-pdfs/'.length)}`
+  if(reader.pagePack) {
+    const pack=reader.pagePack
+    if(!new RegExp(`^/_reader-pdfs/${id}/[a-f0-9]{64}\\.pack$`).test(pack.url))return false
+    try {
+      const bytes=await readFile(local(pack.url))
+      if(bytes.length!==pack.bytes || createHash('sha256').update(bytes).digest('hex')!==pack.url.split('/').at(-1)!.slice(0,-5))return false
+    } catch {return false}
+  }
+  if(requiredOriginal && reader.pdf) {
+    const digest=createHash('sha256')
+    try {
+      for(const part of readerPdfParts(reader.pdf)) {
+        if(!new RegExp(`^/_reader-pdfs/${id}/[a-f0-9]{64}(\\.pdf|\\.\\d{4}\\.bin)$`).test(part.url))return false
+        const bytes=await readFile(local(part.url))
+        if(bytes.length!==part.bytes)return false
+        digest.update(bytes)
+      }
+    } catch {return false}
+    if(digest.digest('hex')!==reader.pdf.url.split('/').at(-1)!.slice(0,-4))return false
+  }
+  return true
+}
 export function selectReaderAssets(records:Candidate[]) {
   const selected: {id:string;url:string;bytes:number;chunkSize?:number;pagePack?:PagePackAsset;packSource?:string;requiredOriginal?:boolean}[]=[],seen=new Set<string>()
   let bytes=0,managedBytes=0,files=0,packBytes=0,packFiles=0,pdfFiles=0
@@ -38,8 +80,8 @@ export function selectReaderAssets(records:Candidate[]) {
 }
 // Never evict a published complete edition to deploy unrelated content.
 // A failed recovery preserves the previous deployment and retries later.
-export async function prepareReaderAssets(records:Candidate[],origin:URL,deadline=Date.now()+90_000) {
-  const root=".smp-cache/reader-pdfs",keep=new Set<string>()
+export async function prepareReaderAssets(records:Candidate[],origin:URL,deadline=Date.now()+90_000,unpublished:HeldEdition[]=[]) {
+  const root=readerCache,keep=new Set<string>()
   await mkdir(root,{recursive:true})
   for(const asset of selectReaderAssets(records)) {
     const hash=asset.url.split('/').at(-1)!.slice(0,-4),parts=readerPdfParts(asset)
@@ -88,9 +130,24 @@ export async function prepareReaderAssets(records:Candidate[],origin:URL,deadlin
     } catch { /* Optional acceleration, never a reason to block publishing. */ }
   }
   for(const asset of selectReaderAssets(records))if(asset.requiredOriginal && readerPdfParts(asset).some(part=>!keep.has(part.url.slice('/_reader-pdfs/'.length))))throw Error('Cannot recover an approved PDF; current deployment retained')
+  // Holding is best effort: only intact files already in the cache, newest
+  // first, within the private cache budget. Nothing is fetched for them.
+  const held=new Set<string>(),deployed=new Set(records.map(row=>row.id))
+  let keptBytes=0,heldBytes=0
+  for(const file of keep)try{keptBytes+=(await stat(`${root}/${file}`)).size}catch{}
+  for(const row of [...unpublished].filter(row=>!deployed.has(row.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))) {
+    const files:{path:string;bytes:number}[]=[]
+    for(const file of editionFiles(row.id,row.cover))try{if((await stat(`${root}/${file.path}`)).size===file.bytes)files.push(file)}catch{}
+    const bytes=files.reduce((sum,file)=>sum+file.bytes,0)
+    if(!files.length || held.size+files.length>readerAssetBudget.heldFiles || heldBytes+bytes>readerAssetBudget.heldBytes || keptBytes+heldBytes+bytes>readerAssetBudget.cacheBytes)continue
+    for(const file of files)held.add(file.path)
+    heldBytes+=bytes
+  }
   for(const dir of await readdir(root,{withFileTypes:true})) {
     if(!dir.isDirectory() || !/^[a-f0-9]{32}$/.test(dir.name))continue
-    for(const name of await readdir(`${root}/${dir.name}`))if(/^[a-f0-9]{64}(\.pdf|\.pack|\.\d{4}\.bin)$/.test(name) && !keep.has(`${dir.name}/${name}`))await rm(`${root}/${dir.name}/${name}`)
+    for(const name of await readdir(`${root}/${dir.name}`))if(/^[a-f0-9]{64}(\.pdf|\.pack|\.\d{4}\.bin)$/.test(name) && !keep.has(`${dir.name}/${name}`) && !held.has(`${dir.name}/${name}`))await rm(`${root}/${dir.name}/${name}`)
   }
+  // Only the public set is staged for deployment; held files stay private.
+  await writeFile(readerDeployManifest,JSON.stringify([...keep].sort()))
   return keep
 }

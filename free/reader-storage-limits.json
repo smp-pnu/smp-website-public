@@ -4,5 +4,8 @@
   "packFiles": 1000,
   "packBytes": 4294967296,
   "assetFiles": 10000,
-  "managedBytes": 2147483648
+  "managedBytes": 2147483648,
+  "heldFiles": 4000,
+  "heldBytes": 3221225472,
+  "cacheBytes": 5368709120
 }

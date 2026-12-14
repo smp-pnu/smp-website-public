@@ -13,7 +13,7 @@ import { prepareAwards } from "../free/jobs/awards";
 import { documentStatements, staticSearchStatement } from "../free/server/catalog";
 import { awardSearchEntries } from "../lib/awards-model";
 import { pageEntries } from "../lib/site-search-static";
-import { prepareReaderAssets } from "../free/jobs/reader-assets";
+import { prepareReaderAssets, readerEditionPresent } from "../free/jobs/reader-assets";
 import { prepareReportShares } from "../free/jobs/report-shares";
 import { publicationAssets } from "../free/jobs/publication-assets";
 import { setAdminConfig } from "../free/jobs/admin-schema";
@@ -115,7 +115,11 @@ export async function publishCms(
       awards.changed,
     complete: { job: Job; p: Payload }[] = [],
     store = new CmsStore(env.CMS_DB);
-  for (let n = 0; n < 2 && Date.now() < deadline - 120000; n++) {
+  // A full PDF preparation is slow, so a run starts at most two. Publishing a
+  // report again with its cached edition (also after a withdrawal) is quick,
+  // so those jobs never wait behind the limit.
+  let prepared = 0;
+  for (let n = 0; n < 200 && Date.now() < deadline - 120000; n++) {
     const job = await env.CMS_DB.prepare(
       `UPDATE cms_jobs SET lease_until=?,attempts=attempts+1 WHERE id=(SELECT j.id FROM cms_jobs j JOIN cms_entries e ON e.id=j.id WHERE j.revision=e.revision AND e.trashed_at IS NULL AND j.attempts<3 AND j.next_at<=? AND j.lease_until<=? ORDER BY j.next_at LIMIT 1) RETURNING id,revision,payload,attempts`,
     )
@@ -126,9 +130,22 @@ export async function publishCms(
       const p = await resolvePdfSource(env.CMS_DB, JSON.parse(job.payload));
       // Copy-only edits and re-publication reuse the approved PDF/reader assets.
       // They neither download/render the PDF nor spend the daily PDF allowance.
+      // If the cached reader files are gone, the edition is prepared again.
       const cover=p.cover as Cover|null;
-      const samePdf=!!cover?.sourceKey && cover.sourceKey===sourceKey(p.item as ContentItem);
-      if (!samePdf) await spend(env.CMS_DB, "cms-pdf-day", 10, 86400000);
+      const samePdf=!!cover?.sourceKey && cover.sourceKey===sourceKey(p.item as ContentItem) &&
+        await readerEditionPresent(job.id, cover, !!(p.item as ContentItem).managedPdf);
+      if (!samePdf && prepared >= 2) {
+        // Leave it leased until this run ends so quick jobs behind it proceed.
+        // This claim does not count as a failed attempt.
+        await env.CMS_DB.prepare("UPDATE cms_jobs SET attempts=attempts-1 WHERE id=? AND revision=?")
+          .bind(job.id, job.revision)
+          .run();
+        continue;
+      }
+      if (!samePdf) {
+        prepared++;
+        await spend(env.CMS_DB, "cms-pdf-day", 10, 86400000);
+      }
       if (!samePdf && p.upload) {
         const root = path.resolve(
             ".smp-tools/cms-preparation",
@@ -227,7 +244,16 @@ export async function publishCms(
       cover: p.cover,
       requiredOriginal: !!(p.item as ContentItem).managedPdf,
     });
-  await prepareReaderAssets([...reader.values()], origin, deadline - 60000);
+  // Withdrawn and not-yet-public reports keep their prepared files privately
+  // (never deployed), so publishing them again needs no new PDF preparation.
+  const unpublished = (
+    await env.CMS_DB.prepare(
+      "SELECT e.id,json_extract(e.draft,'$.item.date') AS date,json_extract(e.draft,'$.cover') AS cover FROM cms_entries e WHERE e.kind='research' AND e.trashed_at IS NULL AND json_extract(e.draft,'$.cover') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM free_content c WHERE c.id=e.id)",
+    ).all<{ id: string; date: string | null; cover: string }>()
+  ).results.flatMap((r) =>
+    reader.has(r.id) ? [] : [{ id: r.id, date: r.date ?? "", cover: JSON.parse(r.cover) as unknown }],
+  );
+  await prepareReaderAssets([...reader.values()], origin, deadline - 60000, unpublished);
   const shares = await prepareReportShares([...reader.values()]);
   if (!deploy) return;
   await deployReportShareManifest(env.CMS_DB, shares, () => {

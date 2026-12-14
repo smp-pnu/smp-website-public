@@ -45,7 +45,9 @@ const decode = (r: Row): Entry => ({
   pending: !!r.pending,
   error: r.error,
 });
-const select = `SELECT e.*,j.id IS NOT NULL AS pending,j.error,c.item AS public_item,c.cover AS public_cover FROM cms_entries e LEFT JOIN cms_jobs j ON j.id=e.id LEFT JOIN free_content c ON c.id=e.id AND c.kind='research'`;
+// A job that used all attempts in runs that stopped before reporting an error
+// is shown as failed, so the editor can publish it again instead of waiting.
+const select = `SELECT e.*,j.id IS NOT NULL AS pending,CASE WHEN j.error IS NULL AND j.attempts>=3 AND j.lease_until<CAST(strftime('%s','now') AS INTEGER)*1000 THEN 'preparation_failed' ELSE j.error END AS error,c.item AS public_item,c.cover AS public_cover FROM cms_entries e LEFT JOIN cms_jobs j ON j.id=e.id LEFT JOIN free_content c ON c.id=e.id AND c.kind='research'`;
 export function publicStatements(
   db: Database,
   id: string,
