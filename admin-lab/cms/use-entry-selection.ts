@@ -105,7 +105,7 @@ export function useEntrySelection({
         ]);
         setChecked((previous) => previous.filter((e) => left.has(e.id)));
         setMessage(
-          `${result.completed.length}개 ${actionNouns[action]} 요청을 완료했습니다.${result.pending ? ` 이 중 ${result.pending}개는 PDF 준비 후 공개됩니다.` : ""}${result.remaining.length ? ` ${result.remaining.length}개는 아직 처리하지 않았습니다.` : ""}`,
+          `${result.completed.length}개 ${actionNouns[action]} 요청을 완료했습니다.${result.pending ? ` 이 중 ${result.pending}개는 게시 준비가 끝나면 자동으로 공개됩니다.` : ""}${result.remaining.length ? ` ${result.remaining.length}개는 아직 처리하지 않았습니다.` : ""}`,
         );
       } finally {
         setBatchProgress(null);

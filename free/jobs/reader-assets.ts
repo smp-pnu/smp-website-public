@@ -3,14 +3,22 @@ import { createHash } from "node:crypto"
 import { preparedReader, readerPdfParts, readerPackSource } from "../../lib/report-reader"
 import readerLimits from "../reader-storage-limits.json"
 import type { PagePackAsset } from '../../lib/pdf-page-pack'
+import type { Database } from '../../cloudflare/bindings'
 
 // Application safeguards, below free static-file and runner/cache capacity.
 // All complete editions are retained; only optional duplicate PDFs rotate.
 export const readerAssetBudget = readerLimits
 type Candidate={id:string;date:string;cover:unknown;requiredOriginal?:boolean}
-// A withdrawn or not-yet-public report keeps its prepared edition in the
-// private cache, never in the deployment, so publishing it again reuses it.
-export type HeldEdition={id:string;date:string;cover:unknown}
+// A withdrawn, not-yet-public or trashed report keeps its prepared edition in
+// the private cache, never in the deployment, so publishing it again reuses it.
+// Trashed reports come last: they are held only with room to spare and drop
+// out on their own once the trash is emptied.
+export type HeldEdition={id:string;date:string;cover:unknown;trashed?:boolean}
+export async function heldEditions(db:Database,deployed:ReadonlySet<string>):Promise<HeldEdition[]> {
+  const {results}=await db.prepare("SELECT e.id,json_extract(e.draft,'$.item.date') AS date,json_extract(e.draft,'$.cover') AS cover,e.trashed_at IS NOT NULL AS trashed FROM cms_entries e WHERE e.kind='research' AND json_extract(e.draft,'$.cover') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM free_content c WHERE c.id=e.id)")
+    .all<{id:string;date:string|null;cover:string;trashed:number}>()
+  return results.flatMap(row=>deployed.has(row.id)?[]:[{id:row.id,date:row.date??'',cover:JSON.parse(row.cover) as unknown,trashed:!!row.trashed}])
+}
 export const readerDeployManifest=".smp-cache/reader-deploy.json"
 const readerCache=".smp-cache/reader-pdfs"
 function editionFiles(id:string,cover:unknown) {
@@ -135,7 +143,7 @@ export async function prepareReaderAssets(records:Candidate[],origin:URL,deadlin
   const held=new Set<string>(),deployed=new Set(records.map(row=>row.id))
   let keptBytes=0,heldBytes=0
   for(const file of keep)try{keptBytes+=(await stat(`${root}/${file}`)).size}catch{}
-  for(const row of [...unpublished].filter(row=>!deployed.has(row.id)).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))) {
+  for(const row of [...unpublished].filter(row=>!deployed.has(row.id)).sort((a,b)=>Number(!!a.trashed)-Number(!!b.trashed)||b.date.localeCompare(a.date)||a.id.localeCompare(b.id))) {
     const files:{path:string;bytes:number}[]=[]
     for(const file of editionFiles(row.id,row.cover))try{if((await stat(`${root}/${file.path}`)).size===file.bytes)files.push(file)}catch{}
     const bytes=files.reduce((sum,file)=>sum+file.bytes,0)

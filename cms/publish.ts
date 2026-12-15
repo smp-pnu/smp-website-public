@@ -13,7 +13,7 @@ import { prepareAwards } from "../free/jobs/awards";
 import { documentStatements, staticSearchStatement } from "../free/server/catalog";
 import { awardSearchEntries } from "../lib/awards-model";
 import { pageEntries } from "../lib/site-search-static";
-import { prepareReaderAssets, readerEditionPresent } from "../free/jobs/reader-assets";
+import { heldEditions, prepareReaderAssets, readerEditionPresent } from "../free/jobs/reader-assets";
 import { prepareReportShares } from "../free/jobs/report-shares";
 import { publicationAssets } from "../free/jobs/publication-assets";
 import { setAdminConfig } from "../free/jobs/admin-schema";
@@ -244,15 +244,10 @@ export async function publishCms(
       cover: p.cover,
       requiredOriginal: !!(p.item as ContentItem).managedPdf,
     });
-  // Withdrawn and not-yet-public reports keep their prepared files privately
-  // (never deployed), so publishing them again needs no new PDF preparation.
-  const unpublished = (
-    await env.CMS_DB.prepare(
-      "SELECT e.id,json_extract(e.draft,'$.item.date') AS date,json_extract(e.draft,'$.cover') AS cover FROM cms_entries e WHERE e.kind='research' AND e.trashed_at IS NULL AND json_extract(e.draft,'$.cover') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM free_content c WHERE c.id=e.id)",
-    ).all<{ id: string; date: string | null; cover: string }>()
-  ).results.flatMap((r) =>
-    reader.has(r.id) ? [] : [{ id: r.id, date: r.date ?? "", cover: JSON.parse(r.cover) as unknown }],
-  );
+  // Withdrawn, not-yet-public and trashed reports keep their prepared files
+  // privately (never deployed), so publishing them again needs no new PDF
+  // preparation.
+  const unpublished = await heldEditions(env.CMS_DB, new Set(reader.keys()));
   await prepareReaderAssets([...reader.values()], origin, deadline - 60000, unpublished);
   const shares = await prepareReportShares([...reader.values()]);
   if (!deploy) return;

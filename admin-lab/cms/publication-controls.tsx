@@ -31,8 +31,8 @@ export function PublicationFeedback({ entry }: { entry: Entry }) {
   </p>;
   if (!entry.pending) return null;
   return <p className="publication-note" role="status">
-    <strong>PDF 전체 페이지를 준비하고 있습니다.</strong>
-    작업은 보통 15분 이내 시작합니다. 이 화면을 닫아도 계속 진행되며, 준비가 끝나면 자동으로 공개됩니다.
+    <strong>공식 사이트 게시를 준비하고 있습니다.</strong>
+    작업은 보통 15분 안에 시작합니다. 비공개했다가 다시 공개하는 경우처럼 이미 준비된 PDF는 그 작업에서 바로 공개되고, 새 PDF는 전체 페이지를 만드느라 더 걸릴 수 있습니다. 이 화면을 닫아도 계속 진행되며, 끝나면 자동으로 공개됩니다.
     {entry.approvedRevision ? " 그동안 기존 공개본은 유지됩니다." : " 아직 공식 사이트에는 표시되지 않습니다."}
   </p>;
 }

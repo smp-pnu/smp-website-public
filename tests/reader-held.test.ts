@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
-import {prepareReaderAssets,readerEditionPresent} from '../free/jobs/reader-assets'
+import {heldEditions,prepareReaderAssets,readerAssetBudget,readerEditionPresent} from '../free/jobs/reader-assets'
 import {stageReaderAssets} from '../scripts/stage-reader-assets.mjs'
 import {CmsStore} from '../cms/store'
 import type {Database,Statement} from '../cloudflare/bindings'
@@ -75,11 +75,45 @@ test('without unpublished reports the cache cleanup and deployment stay unchange
   })
 })
 
-test('a preparation job that used every attempt without an error is shown as failed',async()=>{
+test('trashed reports are held too, but only with room left after withdrawn ones',async()=>{
+  await inTemporaryDirectory(async()=>{
+    const live=await edition(published),hidden=await edition(withdrawn),trashed=await edition(removed)
+    const run=()=>prepareReaderAssets([{id:published,date:'2026-10-02',cover:live.cover}],new URL('https://example.invalid'),Date.now()+5000,
+      [{id:removed,date:'2026-10-03',cover:trashed.cover,trashed:true},{id:withdrawn,date:'2026-10-01',cover:hidden.cover}])
+    await run()
+    for(const file of [...Object.values(hidden.files),...Object.values(trashed.files)])assert.ok(await exists(`.smp-cache/reader-pdfs/${file}`),'both are held while there is room')
+    assert.deepEqual(JSON.parse(await readFile('.smp-cache/reader-deploy.json','utf8')),Object.values(live.files).sort(),'held files are never deployed')
+    assert.equal(await readerEditionPresent(removed,trashed.cover,false),true,'a restored report can be published again without preparation')
+    const limit=readerAssetBudget.heldFiles
+    readerAssetBudget.heldFiles=2
+    try {await run()} finally {readerAssetBudget.heldFiles=limit}
+    for(const file of Object.values(hidden.files))assert.ok(await exists(`.smp-cache/reader-pdfs/${file}`),'a withdrawn report keeps its place')
+    for(const file of Object.values(trashed.files))assert.equal(await exists(`.smp-cache/reader-pdfs/${file}`),false,'a newer trashed report gives way')
+  })
+})
+
+function database() {
   const sql=new DatabaseSync(':memory:')
   for(const f of ['admin-cloud/schema.sql','cms/schema.sql','cms/budget.sql','cloudflare/migrations/0002_free_runtime.sql'])sql.exec(readFileSync(f,'utf8'))
   const prepare=(q:string,v:unknown[]=[]):Statement=>({bind:(...args)=>prepare(q,args),async first<T>(){return(sql.prepare(q).get(...v as never[])??null) as T|null},async all<T>(){return{results:sql.prepare(q).all(...v as never[])as T[]}},async run(){return sql.prepare(q).run(...v as never[])}})
-  const db={prepare,async batch(){throw Error('unused')}} as unknown as Database,store=new CmsStore(db)
+  return {sql,db:{prepare,async batch(){throw Error('unused')}} as unknown as Database}
+}
+
+test('the publisher holds every unpublished or trashed report that has prepared files',async()=>{
+  const {sql,db}=database(),pending='d0000000000000000000000000000004'
+  const entry=(id:string,cover:unknown,trashed:string|null)=>sql.prepare("INSERT INTO cms_entries(id,kind,draft,updated_at,trashed_at)VALUES(?,'research',?,'today',?)")
+    .run(id,JSON.stringify({item:{id,date:'2026-10-01'},blocks:null,cover}),trashed)
+  entry(published,{reader:{}},null);entry(withdrawn,{reader:{}},null);entry(removed,{reader:{}},'2026-12-01T00:00:00Z');entry(pending,null,null)
+  sql.prepare("INSERT INTO cms_entries(id,kind,draft,updated_at)VALUES('notice-1','notice',?,'today')").run(JSON.stringify({item:{date:'2026-10-01'},cover:{reader:{}}}))
+  sql.prepare("INSERT INTO free_content(id,kind,revision,item,search_entry)VALUES(?,'research','1','{}','{}')").run(published)
+  const held=await heldEditions(db,new Set())
+  assert.deepEqual(held.map(row=>[row.id,row.trashed,row.date]).sort(),[[withdrawn,false,'2026-10-01'],[removed,true,'2026-10-01']].sort(),
+    'public reports, reports without prepared files and other kinds are left out')
+  assert.deepEqual(await heldEditions(db,new Set([withdrawn])).then(rows=>rows.map(row=>row.id)),[removed],'reports published in this run are left out')
+})
+
+test('a preparation job that used every attempt without an error is shown as failed',async()=>{
+  const {sql,db}=database(),store=new CmsStore(db)
   const draft={item:{id:withdrawn,kind:'research',title:'Withdrawn',summary:'',date:'2026-10-01',category:'',author:'',pinned:false,attachments:[],externalUrl:null,editedAt:'2026-10-01T00:00:00Z'},blocks:null,cover:null}
   sql.prepare("INSERT INTO cms_entries(id,kind,draft,updated_at)VALUES(?,'research',?,'today')").run(withdrawn,JSON.stringify(draft))
   const job=(attempts:number,lease:number,error:string|null)=>{

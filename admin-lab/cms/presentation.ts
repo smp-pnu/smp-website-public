@@ -10,7 +10,7 @@ export const status = (e: Entry) =>
     : e.error
       ? "게시 준비 실패"
       : e.pending
-        ? "PDF 준비 중"
+        ? "게시 준비 중"
         : e.approvedRevision === e.revision
           ? "게시됨"
           : e.approvedRevision
