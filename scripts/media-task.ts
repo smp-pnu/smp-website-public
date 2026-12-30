@@ -7,6 +7,7 @@ import {prepareCover,saveImage} from '../free/jobs/prepare'
 import {prepareReaderPack} from '../free/jobs/reader-pack'
 import {optimizeReaderPdf} from '../free/jobs/reader-pdf'
 import {renderReaderPages} from '../lib/pdf-preview-render'
+import {pdfFailureCode} from '../lib/publication-errors'
 async function main(){
 const {task,metadata}=JSON.parse(await readFile('/input/request.json','utf8')),data=new Uint8Array(await readFile('/input/source'))
 let result
@@ -26,4 +27,8 @@ else if(task==='image') {
 await writeFile('/work/result.json',JSON.stringify(result??null))
 
 }
-void main().catch(error=>{console.error(error);process.exitCode=1})
+void main().catch(async error=>{
+ console.error(error);process.exitCode=1
+ // Only a fixed code leaves the container, never text derived from the PDF.
+ const code=pdfFailureCode(error);if(code)await writeFile('/work/failure.txt',code)
+})

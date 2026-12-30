@@ -222,7 +222,23 @@ export class CloudStore {
       )
     if (row.owner !== owner || row.pdf_bytes !== bytes)
       throw new HttpError(409, "기존 업로드 정보를 확인해 주세요.")
-    return row.status === "ready" ? { draft: JSON.parse(row.data) as Draft } : { id: row.id }
+    if (row.status === "ready") return { draft: JSON.parse(row.data) as Draft }
+    // Resuming keeps the verified PDF parts. The browser draws the cover again,
+    // often a few bytes different, so the cover always starts over.
+    if (row.id !== draft.id)
+      await this.db.batch([
+        this.db
+          .prepare(
+            "DELETE FROM chunks WHERE object_id=? AND kind='cover' AND EXISTS(SELECT 1 FROM objects WHERE id=? AND status='staging')",
+          )
+          .bind(row.id, row.id),
+        this.db
+          .prepare(
+            "UPDATE objects SET cover_bytes=?,data=json_set(data,'$.storedBytes',?) WHERE id=? AND status='staging'",
+          )
+          .bind(cover, draft.storedBytes, row.id),
+      ])
+    return { id: row.id }
   }
   async stage(id: string, owner: string) {
     const row = await this.get(id, false)
