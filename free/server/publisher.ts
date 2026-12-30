@@ -2,13 +2,16 @@ import { spend } from "./budget"
 import { Busy, type Env } from "./types"
 
 const COOLDOWN = 15*60_000
+// The admin queue is checked every minute. The running publisher holds its own
+// lock, so this only covers the time a requested run needs to start.
+const ADMIN_COOLDOWN = 5*60_000
 const WORKFLOW = "https://api.github.com/repos/smp-pnu/smp-website-public/actions/workflows/free-publish.yml/dispatches"
 
 // This only requests the existing trusted workflow. No source, branch, input
 // or credential destination can be chosen by a webhook or a website visitor.
 export async function requestPublisher(env: Env) {
   if (env.SMP_READ_ONLY==="1" || !env.GITHUB_PUBLISH_TOKEN) return "disabled" as const
-  const now = Date.now(), until = now+COOLDOWN
+  const now = Date.now(), until = now+(env.CMS_ADMIN_MODE?ADMIN_COOLDOWN:COOLDOWN)
   try {
     const claimed = await env.CMS_DB.prepare(`INSERT INTO free_controls(name,until_at)
       SELECT 'publisher-dispatch',? WHERE
@@ -20,7 +23,7 @@ export async function requestPublisher(env: Env) {
       .bind(until,now,now,...(env.CMS_ADMIN_MODE?[]:[now]),now,now).first()
     if (!claimed) return "idle" as const
     try {
-      await spend(env.CMS_DB,"publish-dispatch-day",12,86_400_000)
+      await spend(env.CMS_DB,"publish-dispatch-day",env.CMS_ADMIN_MODE?24:12,86_400_000)
     } catch(error) {
       if (!(error instanceof Busy)) throw error
       await env.CMS_DB.prepare("UPDATE free_controls SET until_at=? WHERE name='publisher-dispatch' AND until_at=?")

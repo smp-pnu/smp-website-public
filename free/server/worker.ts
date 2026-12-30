@@ -184,7 +184,7 @@ export default {
     const kind=env.SMP_SYNC_KIND
     if (env.SMP_READ_ONLY === "1" || !kind || !["research","notice","members"].includes(kind)) return
     if(await adminMode(env.CMS_DB)) {
-      if(kind==='research' && Math.floor((event.scheduledTime??Date.now())/60000)%15===0)await requestPublisher({...env,CMS_ADMIN_MODE:true})
+      if(kind==='research')await requestPublisher({...env,CMS_ADMIN_MODE:true})
       if(kind==='research')await housekeeping(env,event.scheduledTime??Date.now())
       return
     }
