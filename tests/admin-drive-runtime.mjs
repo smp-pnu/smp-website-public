@@ -146,6 +146,12 @@ try {
   assert.deepEqual((await data('/api/cms/awards')).awards,savedAwards.awards)
   const rejected=await mf.dispatchFetch(origin+'/api/cms/awards',{method:'PUT',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1',Cookie:jar.read(),'X-CSRF-Token':csrf,'Content-Type':'application/json'},body:JSON.stringify({groups:[{year:'2027',awards:[{title:'링크',result:'대상',source:'http://example.com'}]}]})})
   assert.equal(rejected.status,400);assert.match((await rejected.json()).error,/https:\/\//)
+  const home=await data('/api/cms/home-reports')
+  assert.deepEqual([home.ids,home.pending],[[],false]);assert.ok(home.reports.length>0)
+  const homeSaved=await data('/api/cms/home-reports','PUT',{ids:[home.reports[0].id]})
+  assert.deepEqual([homeSaved.ids,homeSaved.pending],[[home.reports[0].id],true])
+  const unknownPick=await mf.dispatchFetch(origin+'/api/cms/home-reports',{method:'PUT',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1',Cookie:jar.read(),'X-CSRF-Token':csrf,'Content-Type':'application/json'},body:JSON.stringify({ids:['f'.repeat(32)]})})
+  assert.equal(unknownPick.status,409)
   assert.equal((await mf.dispatchFetch(origin+'/api/cms/upload-links')).status,401)
   console.log('PASS: authenticated upload-to-CMS handoff, duplicate retry, edit, publish queue, trash/restore, private source preservation, notice order/CRUD, cohort, recruitment and accolades APIs')
 

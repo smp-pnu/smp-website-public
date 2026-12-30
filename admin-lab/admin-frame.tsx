@@ -8,6 +8,7 @@ import {
   HardDrive,
   Users,
   Calendar,
+  LayoutTemplate,
   Trophy,
   Upload,
   LayoutDashboard,
@@ -30,6 +31,7 @@ type Props = {
     | "members"
     | "recruitment"
     | "awards"
+    | "home-reports"
     | "dashboard"
     | "upload";
   onDashboard?: () => void;
@@ -38,6 +40,7 @@ type Props = {
   onMembers?: () => void;
   onRecruitment?: () => void;
   onAwards?: () => void;
+  onHomeReports?: () => void;
   onUpload?: () => void;
   onReports?: () => void;
   onNotices?: () => void;
@@ -59,6 +62,7 @@ export function AdminFrame({
   onMembers,
   onRecruitment,
   onAwards,
+  onHomeReports,
   onUpload,
   onDashboard,
   onReports,
@@ -152,6 +156,17 @@ export function AdminFrame({
             >
               <Calendar size={17} />
               모집 안내
+            </button>
+          )}
+          {onHomeReports && (
+            <button
+              className={active === "home-reports" ? "active" : ""}
+              aria-current={active === "home-reports" ? "page" : undefined}
+              onClick={onHomeReports}
+              disabled={busy}
+            >
+              <LayoutTemplate size={17} />
+              메인 리포트
             </button>
           )}
           {onAwards && (

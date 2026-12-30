@@ -14,6 +14,7 @@ import {
 import { safeUrl, type NotionPage } from "../lib/content-model";
 import { parseAwards, type Awards } from "../lib/awards-model";
 import defaultAwards from "../data/awards.json";
+import { parseHomeReports, type HomeReports } from "../lib/home-reports";
 import { CmsStore } from "./store";
 import { existingRoster, importGeneration, importMembers } from "./member-import";
 import { memberCohorts } from "./member-cohorts";
@@ -231,6 +232,46 @@ export async function cmsApi(
         .run();
       return json(await state(awards));
     }
+  }
+  if (path === "/api/cms/home-reports" && (method === "GET" || method === "PUT")) {
+    const { results } = await db
+      .prepare(
+        `SELECT id,json_extract(draft,'$.item.title') AS title,substr(json_extract(draft,'$.item.date'),1,10) AS date,json_extract(draft,'$.item.category') AS category,approved IS NOT NULL AS public
+        FROM cms_entries WHERE kind='research' AND trashed_at IS NULL ORDER BY date DESC,rank,id`,
+      )
+      .all<{ id: string; title: string; date: string | null; category: string | null; public: number }>();
+    const reports = results.map((r) => ({ ...r, date: r.date ?? "", category: r.category ?? "", public: !!r.public })),
+      known = new Set(reports.map((r) => r.id)),
+      config = async (name: string) =>
+        (await db.prepare("SELECT value FROM free_admin_config WHERE name=?").bind(name).first<{ value: string }>())?.value;
+    let picks: HomeReports = { ids: [] };
+    if (method === "PUT") {
+      const body = await readJson();
+      try {
+        picks = parseHomeReports(body);
+      } catch (e) {
+        throw new HttpError(400, (e as Error).message);
+      }
+      if (picks.ids.some((id) => !known.has(id)))
+        throw new HttpError(409, "삭제된 리포트가 있습니다. 목록을 새로고침한 뒤 다시 골라 주세요.");
+      await db
+        .prepare(
+          "INSERT INTO free_admin_config(name,value) VALUES('home_reports_validated',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
+        )
+        .bind(JSON.stringify(picks))
+        .run();
+    } else {
+      try {
+        picks = parseHomeReports(JSON.parse((await config("home_reports_validated")) ?? '{"ids":[]}'));
+      } catch {
+        // A damaged saved copy is replaced by the next valid save.
+      }
+    }
+    return json({
+      ids: picks.ids.filter((id) => known.has(id)),
+      pending: JSON.stringify(picks) !== ((await config("home_reports_deployed")) ?? '{"ids":[]}'),
+      reports,
+    });
   }
   if (path === "/api/cms/import-upload" && method === "POST") {
     const { id, target } = object(await readJson()),

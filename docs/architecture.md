@@ -15,6 +15,7 @@
 | 관리자 화면 연결 | `admin-lab/cms-console.tsx` |
 | 관리자 목록 조회·편집·일괄 작업 상태 | `admin-lab/cms/use-*.ts` |
 | 관리자 목록·편집·모집 안내·수상 실적 UI | `admin-lab/cms/*-editor.tsx`, `entry-list.tsx` |
+| 메인 리포트 선택·자동 표시 규칙 | `lib/home-reports.ts`, `data/home-reports.json` |
 | 수상 실적 검증·기본 목록 | `lib/awards-model.ts`, `data/awards.json` |
 | 관리자 인증 포함 통신 | `admin-lab/server-storage.ts`, `cms/api.ts` |
 | 관리자 스타일 | `admin-lab/styles/` — `style.css`의 선언 순서로 조합 |

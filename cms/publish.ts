@@ -10,6 +10,7 @@ import { CmsStore } from "./store";
 import { prepareCover } from "../free/jobs/prepare";
 import { prepareRecruitment } from "../free/jobs/recruitment";
 import { prepareAwards } from "../free/jobs/awards";
+import { prepareHomeReports } from "../free/jobs/home-reports";
 import { documentStatements, staticSearchStatement } from "../free/server/catalog";
 import { awardSearchEntries } from "../lib/awards-model";
 import { pageEntries } from "../lib/site-search-static";
@@ -109,10 +110,12 @@ export async function publishCms(
 ) {
   const recruitment = await prepareRecruitment(env),
     awards = await prepareAwards(env),
+    homeReports = await prepareHomeReports(env),
     force =
       process.env.SMP_FORCE_BUILD === "1" ||
       recruitment.changed ||
-      awards.changed,
+      awards.changed ||
+      homeReports.changed,
     complete: { job: Job; p: Payload }[] = [],
     store = new CmsStore(env.CMS_DB);
   // A full PDF preparation is slow, so a run starts at most two. Publishing a
@@ -291,6 +294,7 @@ export async function publishCms(
     ...documentStatements(env, []),
   ]);
   await setAdminConfig(env.CMS_DB, "awards_deployed", awards.fingerprint);
+  await setAdminConfig(env.CMS_DB, "home_reports_deployed", homeReports.fingerprint);
   if (process.env.GITHUB_OUTPUT)
     await writeFile(process.env.GITHUB_OUTPUT, "assets_changed=true\n", {
       flag: "a",

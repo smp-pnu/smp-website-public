@@ -94,7 +94,20 @@
   .report-exhibit *, .report-exhibit *::after { animation: none !important; transition: none !important; }
   .report-exhibit__paper { transform: translateX(-50%) !important; }
 }
-/* Large editions keep every report selectable without squeezing the page. */
-.report-exhibit[data-many] .report-exhibit__selectors { display: flex; overflow-x: auto; overscroll-behavior-x: contain; }
-.report-exhibit[data-many] .report-exhibit__selectors button { flex: 0 0 clamp(120px,18vw,200px); }
-.report-exhibit[data-many] .report-exhibit__panel { border: 0; }
+/* Five to seven reports: narrower spines on wide screens, a sideways name strip on phones. */
+@media (min-width:768px) {
+  .report-exhibit[data-dense] .report-exhibit__selectors button { padding-inline: 16px; gap: 8px; }
+  .report-exhibit[data-dense] .report-exhibit__selectors button::after { inset-inline: 16px; }
+  .report-exhibit[data-dense] .report-exhibit__selectors button > svg, .report-exhibit[data-dense] .report-exhibit__spine svg { display: none; }
+  .report-exhibit[data-dense] .report-exhibit__panel-number { left: 16px; }
+  .report-exhibit[data-dense] .report-exhibit__spine { inset-inline: 16px; font-size: 16px; }
+}
+@media (min-width:768px) and (max-width:1023px) {
+  .report-exhibit[data-dense] .report-exhibit__selectors button { padding-inline: 8px; }
+  .report-exhibit[data-dense] .report-exhibit__index { display: none; }
+  .report-exhibit[data-dense] .report-exhibit__spine { inset-inline: 10px; font-size: 13px; }
+}
+@media (max-width:767px) {
+  .report-exhibit[data-dense] .report-exhibit__selectors { position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .report-exhibit[data-dense] .report-exhibit__selectors button { flex: 0 0 104px; }
+}

@@ -6,6 +6,7 @@ export const adminSections = [
   "members",
   "recruitment",
   "awards",
+  "home-reports",
   "upload",
   "security",
   "storage",
