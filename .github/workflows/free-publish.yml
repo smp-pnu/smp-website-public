@@ -28,7 +28,7 @@ jobs:
   publish:
     if: github.repository == 'smp-pnu/smp-website-public' && vars.SMP_FREE_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event.inputs.operation == 'prepare-library' && 180 || 15 }}
+    timeout-minutes: ${{ github.event.inputs.operation == 'prepare-library' && 180 || 45 }}
     environment: free-production
     env:
       WRANGLER_SEND_METRICS: 'false'

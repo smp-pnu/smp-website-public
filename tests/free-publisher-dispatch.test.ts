@@ -152,3 +152,13 @@ test("saved accolades dispatch once and settle after the publisher records the d
   assert.equal(await requestPublisher(env),'requested')
  }finally{sqlite.close()}
 })
+
+test("the admin queue is requested again five minutes later, up to 24 runs a day",async t=>{
+ const {sqlite,env}=setup();let now=START+4*86400000;t.mock.method(Date,"now",()=>now);env.CMS_ADMIN_MODE=true
+ sqlite.exec(readFileSync(new URL('../cms/schema.sql',import.meta.url),'utf8'))
+ sqlite.exec("CREATE TABLE free_admin_config(name TEXT PRIMARY KEY,value TEXT NOT NULL); INSERT INTO cms_jobs(id,revision,payload,next_at,attempts) VALUES('new',1,'{}',0,0)")
+ try {
+  for(let i=0;i<24;i++){assert.equal(await requestPublisher(env),'requested');now+=60_000;assert.equal(await requestPublisher(env),'idle');now+=4*60_000}
+  assert.equal(await requestPublisher(env),'paused')
+ }finally{sqlite.close()}
+})

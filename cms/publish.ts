@@ -23,6 +23,7 @@ import {
 } from "../admin-publisher/assets";
 import { chunkBytes, fileIdentity } from "../admin-cloud/protocol";
 import { spend } from "../free/server/budget";
+import { Busy } from "../free/server/types";
 import {sourceKey} from '../lib/report-source-key';
 import {reportShareKey} from '../lib/report-share-image';
 import type {Cover} from '../free/jobs/prepare';
@@ -106,7 +107,7 @@ export async function publishCms(
   origin: URL,
   deadline: number,
   deploy = true,
-) {
+): Promise<boolean> {
   const recruitment = await prepareRecruitment(env),
     awards = await prepareAwards(env),
     force =
@@ -115,9 +116,11 @@ export async function publishCms(
       awards.changed,
     complete: { job: Job; p: Payload }[] = [],
     store = new CmsStore(env.CMS_DB);
-  // A full PDF preparation is slow, so a run starts at most two. Publishing a
-  // report again with its cached edition (also after a withdrawal) is quick,
-  // so those jobs never wait behind the limit.
+  // A full PDF preparation takes minutes, so a batch holds at most two and
+  // publishes them before the next batch starts. Publishing a report again with
+  // its cached edition (also after a withdrawal) is quick, so those jobs never
+  // wait behind the limit. Returns true when another batch may have work.
+  const waiting: Job[] = [];
   let prepared = 0;
   for (let n = 0; n < 200 && Date.now() < deadline - 120000; n++) {
     const job = await env.CMS_DB.prepare(
@@ -135,16 +138,17 @@ export async function publishCms(
       const samePdf=!!cover?.sourceKey && cover.sourceKey===sourceKey(p.item as ContentItem) &&
         await readerEditionPresent(job.id, cover, !!(p.item as ContentItem).managedPdf);
       if (!samePdf && prepared >= 2) {
-        // Leave it leased until this run ends so quick jobs behind it proceed.
+        // Keep it leased while this batch claims, so quick jobs behind it proceed.
         // This claim does not count as a failed attempt.
         await env.CMS_DB.prepare("UPDATE cms_jobs SET attempts=attempts-1 WHERE id=? AND revision=?")
           .bind(job.id, job.revision)
           .run();
+        waiting.push(job);
         continue;
       }
       if (!samePdf) {
         prepared++;
-        await spend(env.CMS_DB, "cms-pdf-day", 10, 86400000);
+        await spend(env.CMS_DB, "cms-pdf-day", 20, 86400000);
       }
       if (!samePdf && p.upload) {
         const root = path.resolve(
@@ -178,6 +182,16 @@ export async function publishCms(
       if (!p.cover) throw Error("pdf_preparation_failed");
       complete.push({ job, p });
     } catch (error) {
+      if (error instanceof Busy) {
+        // The daily allowance is used up: wait for the reset, not a failed attempt.
+        await env.CMS_DB.prepare(
+          "UPDATE cms_jobs SET lease_until=0,attempts=attempts-1,next_at=? WHERE id=? AND revision=?",
+        )
+          .bind(Date.now() + error.seconds * 1000, job.id, job.revision)
+          .run();
+        console.warn(JSON.stringify({ cmsJob: job.id, deferred: "daily_limit" }));
+        continue;
+      }
       const code =
         error instanceof Error &&
         [
@@ -197,10 +211,14 @@ export async function publishCms(
       console.warn(JSON.stringify({ cmsJob: job.id, error: code }));
     }
   }
+  for (const job of waiting)
+    await env.CMS_DB.prepare("UPDATE cms_jobs SET lease_until=0 WHERE id=? AND revision=?")
+      .bind(job.id, job.revision)
+      .run();
   const sharesChanged = await reportSharesNeedDeployment(env.CMS_DB);
   if (!complete.length && !force && !sharesChanged) {
     console.log("CMS: no asset deployment needed");
-    return;
+    return waiting.length > 0;
   }
   const rows = (
     await env.CMS_DB.prepare(
@@ -250,7 +268,7 @@ export async function publishCms(
   const unpublished = await heldEditions(env.CMS_DB, new Set(reader.keys()));
   await prepareReaderAssets([...reader.values()], origin, deadline - 60000, unpublished);
   const shares = await prepareReportShares([...reader.values()]);
-  if (!deploy) return;
+  if (!deploy) return false;
   await deployReportShareManifest(env.CMS_DB, shares, () => {
     for (const script of ["scripts/build-free.mjs", "scripts/deploy-free.mjs"]) {
       const r = spawnSync(process.execPath, [script], {
@@ -298,4 +316,5 @@ export async function publishCms(
   console.log(
     JSON.stringify({ cmsPublished: complete.length, source: "admin" }),
   );
+  return complete.length > 0 || waiting.length > 0;
 }

@@ -1,5 +1,6 @@
 import {adminMode} from "../../cms/mode"
 import {publishCms} from "../../cms/publish"
+import {publishBatches} from "./publish-batches"
 import { mkdir,writeFile,access,readdir,rm } from "node:fs/promises"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
@@ -62,11 +63,24 @@ async function main() {
   const now=Date.now(),leaseMs=(libraryMigration?175:14)*60_000
   const lock=await env.CMS_DB.prepare(`INSERT INTO free_controls(name,until_at) VALUES ('publisher',?) ON CONFLICT(name) DO UPDATE SET until_at=excluded.until_at WHERE until_at<? RETURNING until_at`).bind(now+leaseMs,now).first()
   if(!lock) { console.log("Publisher already active");return }
-  const acquiredUntil=now+leaseMs
+  let acquiredUntil=now+leaseMs
   const deadline=Date.now()+(libraryMigration?150:11)*60_000
   env.NOTION_WAIT_UNTIL=deadline
   try {
-    if(await adminMode(env.CMS_DB)){await publishCms(env,origin,acquiredUntil-60000);return}
+    if(await adminMode(env.CMS_DB)){
+      await publishBatches(async()=>{
+        const more=await publishCms(env,origin,acquiredUntil-60000)
+        process.env.SMP_FORCE_BUILD="0" // The pushed code is live after the first batch.
+        return more
+      },async()=>{
+        // Renew per batch: a killed runner still frees the lock within one lease.
+        const until=Date.now()+leaseMs
+        const renewed=await env.CMS_DB.prepare("UPDATE free_controls SET until_at=? WHERE name='publisher' AND until_at=? RETURNING until_at").bind(until,acquiredUntil).first()
+        if(renewed)acquiredUntil=until
+        return !!renewed
+      })
+      return
+    }
     const recruitment=await prepareRecruitment(env)
     let forceBuild=process.env.SMP_FORCE_BUILD==="1" || recruitment.changed
     await reconcileIfDue(env)
