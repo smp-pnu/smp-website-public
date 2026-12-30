@@ -5,6 +5,8 @@ import { cloudMode } from "./mode"
 import { fileIdentity } from "../admin-cloud/protocol"
 import { readPdfText } from "./pdf-text"
 import { encodePdfCover } from "./pdf-cover"
+import { hasForeignAttachments } from "../lib/pdf-attachments"
+import { publicationErrors } from "../lib/publication-errors"
 
 export async function fingerprint(file: File, signal: AbortSignal) {
   validateFile(file)
@@ -44,6 +46,9 @@ export async function analyzePdf(filename: string, bytes: Uint8Array, signal: Ab
     return await Promise.race([stopped, (async () => {
       const pdf = await task!.promise
       if (pdf.numPages > limits.pages) throw Error("120페이지 이하 PDF만 처리합니다.")
+      // Publishing refuses these, so say it before the file is reviewed.
+      if (await pdf.hasJSActions()) throw Error(publicationErrors.pdf_active.text)
+      if (await hasForeignAttachments(pdf)) throw Error(publicationErrors.pdf_attachment.text)
       const texts: string[] = []
       for (let number = 1; number <= Math.min(pdf.numPages, limits.extractPages); number++) {
         progress(`${number}페이지에서 입력 후보를 찾는 중`)

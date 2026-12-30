@@ -28,6 +28,7 @@ import {sourceKey} from '../lib/report-source-key';
 import {reportShareKey} from '../lib/report-share-image';
 import type {Cover} from '../free/jobs/prepare';
 import {resolvePdfSource} from './pdf-sources';
+import {isPublicationErrorCode,publicationErrors} from '../lib/publication-errors';
 import {reportSharesNeedDeployment,deployReportShareManifest} from '../free/jobs/report-share-manifest';
 
 type Job = { id: string; revision: number; payload: string; attempts: number };
@@ -193,20 +194,15 @@ export async function publishCms(
         continue;
       }
       const code =
-        error instanceof Error &&
-        [
-          "approval_expired",
-          "source_unavailable",
-          "source_incomplete",
-          "source_integrity",
-          "pdf_preparation_failed",
-        ].includes(error.message)
+        error instanceof Error && isPublicationErrorCode(error.message)
           ? error.message
           : "preparation_failed";
+      // The same file would fail again, so do not spend the remaining attempts.
+      const permanent = isPublicationErrorCode(code) && publicationErrors[code].permanent;
       await env.CMS_DB.prepare(
-        "UPDATE cms_jobs SET lease_until=0,next_at=?,error=? WHERE id=? AND revision=?",
+        "UPDATE cms_jobs SET lease_until=0,next_at=?,error=?,attempts=CASE WHEN ? THEN 3 ELSE attempts END WHERE id=? AND revision=?",
       )
-        .bind(Date.now() + 900000, code, job.id, job.revision)
+        .bind(Date.now() + 900000, code, permanent ? 1 : 0, job.id, job.revision)
         .run();
       console.warn(JSON.stringify({ cmsJob: job.id, error: code }));
     }

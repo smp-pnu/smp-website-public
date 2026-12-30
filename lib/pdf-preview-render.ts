@@ -4,6 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs"
 import { createCanvas, type Canvas } from "@napi-rs/canvas"
 import { streamPdf } from "./pdf-response"
 import { pagePackMaxPages } from './pdf-page-pack'
+import { hasForeignAttachments } from './pdf-attachments'
 
 const maxPdfBytes = 128 * 1024 * 1024
 const assetPath = path.join(process.cwd(), "node_modules/pdfjs-dist")
@@ -76,7 +77,8 @@ async function renderPages(data: Uint8Array, count: number, signal: AbortSignal,
     if(doc.numPages<1||doc.numPages>pagePackMaxPages)throw new Error("Report exceeds prepared page limit")
     // Reports do not need executable actions or embedded attachments. Keep the
     // previous publication if validation fails; never accept just a PDF header.
-    if(await doc.hasJSActions() || await doc.getAttachments())throw new Error("Active PDF content is not supported")
+    if(await doc.hasJSActions())throw new Error("Active PDF content is not supported")
+    if(await hasForeignAttachments(doc))throw new Error("Active PDF content is not supported: attachment")
     const pages: RenderedPage[]=[]
     if (save && doc.numPages > pagePackMaxPages) throw new Error("Report exceeds prepared page limit")
     for (let number=1;number<=Math.min(count,doc.numPages);number++) {

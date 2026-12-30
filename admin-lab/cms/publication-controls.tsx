@@ -1,5 +1,6 @@
 import type { Entry } from "../../cms/model";
 import { InlineLoading } from "../ui/loading";
+import { publicationErrorText } from "../../lib/publication-errors";
 
 export function publicationState(entry: Entry, dirty: boolean, busy = false, invalid = false) {
   const current = entry.approvedRevision === entry.revision && !entry.error;
@@ -27,7 +28,7 @@ export function PublicationButtons({ entry, dirty, busy, invalid = false, onSave
 
 export function PublicationFeedback({ entry }: { entry: Entry }) {
   if (entry.error) return <p className="error-panel" role="alert">
-    게시 준비에 실패했습니다. 파일 연결을 확인하고 ‘다시 게시’를 눌러 주세요. 기존 공개본은 유지됩니다.
+    {publicationErrorText(entry.error)}{entry.approvedRevision ? " 기존 공개본은 유지됩니다." : ""}
   </p>;
   if (!entry.pending) return null;
   return <p className="publication-note" role="status">

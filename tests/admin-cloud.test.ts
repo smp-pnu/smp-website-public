@@ -402,6 +402,29 @@ test("Safari JPEG covers upload and return their real content type with unchange
     f.close()
   }
 })
+test("an interrupted upload resumes even when the browser redraws the cover at another size", async () => {
+  const f = await fixture()
+  try {
+    await f.login()
+    const first = await f.begin()
+    assert.equal((await f.call(`/api/uploads/${first.id}/pdf/0`, "PUT", f.pdf)).status, 200)
+    assert.equal((await f.call(`/api/uploads/${first.id}/cover/0`, "PUT", f.cover)).status, 200)
+    const cover = new Uint8Array(
+      await sharp({ create: { width: 640, height: 900, channels: 3, background: "navy" } }).jpeg().toBuffer(),
+    )
+    assert.notEqual(cover.length, f.cover.length)
+    const { id } = await f.begin(f.pdf, { coverBytes: cover.length })
+    assert.equal(id, first.id)
+    assert.equal((await f.call(`/api/uploads/${id}/pdf/0`, "PUT", f.pdf)).status, 200)
+    assert.equal((await f.call(`/api/uploads/${id}/cover/0`, "PUT", cover)).status, 200)
+    const finished = await f.call(`/api/uploads/${id}/finish`, "POST")
+    assert.equal(finished.status, 200, await finished.clone().text())
+    assert.equal((await finished.json()).storedBytes, f.pdf.length + cover.length)
+    assert.deepEqual(new Uint8Array(await (await f.call(`/api/drafts/${id}/cover`)).arrayBuffer()), cover)
+  } finally {
+    f.close()
+  }
+})
 test("cover headers accept bounded JPEG variants and reject malformed, oversized or unsupported images", async () => {
   for (const progressive of [false, true]) {
     const jpeg = new Uint8Array(

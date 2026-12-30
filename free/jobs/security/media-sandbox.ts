@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
+import {isPublicationErrorCode} from '../../../lib/publication-errors'
 const execute=promisify(execFile)
 export const isolatedMedia=()=>process.env.SMP_MEDIA_SANDBOX==='1'
 const root=process.cwd(),image='smp-media-validator:1'
@@ -48,7 +49,12 @@ export async function mediaTask<T>(task:'approved'|'cover'|'pack'|'optimize'|'im
       '--mount',`type=bind,src=${path.join(root,'scripts')},dst=/work/scripts,readonly`,
       image,'node','--conditions=react-server','/input/task.mjs']
     try{await execute('docker',args,{timeout:240000,maxBuffer:65536,env:cleanEnv})}
-    catch(error){if(process.env.SMP_MEDIA_TEST_DIAGNOSTICS==='1')console.error(String((error as {stderr?:string}).stderr??'').slice(0,8000));throw Error('Isolated media validation failed; previous publication retained')}
+    catch(error){if(process.env.SMP_MEDIA_TEST_DIAGNOSTICS==='1')console.error(String((error as {stderr?:string}).stderr??'').slice(0,8000));
+      if((error as {killed?:boolean}).killed)throw Error('pdf_timeout')
+      const file=path.join(output,'failure.txt'),info=await lstat(file).catch(()=>null)
+      const code=info?.isFile()&&info.size<64?await readFile(file,'utf8'):''
+      throw Error(isPublicationErrorCode(code)?code:'Isolated media validation failed; previous publication retained')
+    }
     const meta=await lstat(path.join(output,'result.json'))
     if(!meta.isFile()||meta.isSymbolicLink()||meta.size>65536)throw Error('Invalid media result')
     const result=JSON.parse(await readFile(path.join(output,'result.json'),'utf8')) as T,files:{url:string;bytes:Buffer}[]=[]
