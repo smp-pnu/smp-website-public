@@ -48,7 +48,7 @@ export async function mediaTask<T>(task:'approved'|'cover'|'pack'|'optimize'|'im
       '--mount',`type=bind,src=${path.join(root,'node_modules')},dst=/input/node_modules,readonly`,
       '--mount',`type=bind,src=${path.join(root,'scripts')},dst=/work/scripts,readonly`,
       image,'node','--conditions=react-server','/input/task.mjs']
-    try{await execute('docker',args,{timeout:240000,maxBuffer:65536,env:cleanEnv})}
+    try{await execute('docker',args,{timeout:task==='approved'?300000:240000,maxBuffer:65536,env:cleanEnv})}
     catch(error){if(process.env.SMP_MEDIA_TEST_DIAGNOSTICS==='1')console.error(String((error as {stderr?:string}).stderr??'').slice(0,8000));
       if((error as {killed?:boolean}).killed)throw Error('pdf_timeout')
       const file=path.join(output,'failure.txt'),info=await lstat(file).catch(()=>null)
