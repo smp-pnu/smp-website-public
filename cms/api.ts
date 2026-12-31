@@ -20,6 +20,7 @@ import { memberCohorts } from "./member-cohorts";
 import { uploadLinks } from "./upload-links";
 import { cmsLimits, type Kind, type Payload } from "./model";
 import {queueRetirement} from './pdf-sources';
+import { legacyPdf, legacyReports } from "./legacy-reports";
 import {discardUnsavedEntry} from './trash';
 import {guardedBatch} from '../admin-cloud/transaction';
 const idPattern = /^[a-f0-9]{32}$/;
@@ -166,6 +167,8 @@ export async function cmsApi(
     return json(await store.status());
   if (path === "/api/cms/upload-links" && method === "GET")
     return json(await uploadLinks(db));
+  if (path === "/api/cms/legacy-reports" && method === "GET")
+    return json(await legacyReports(db));
   if (path === "/api/cms/member-cohorts" && method === "GET")
     return json(await memberCohorts(db, url.searchParams));
   if (path === "/api/cms/member-import") {
@@ -340,13 +343,15 @@ export async function cmsApi(
     });
   }
   const m =
-    /^\/api\/cms\/entry\/([a-f0-9]{32})(?:\/(approve|withdraw|trash|restore|image|file|move))?$/.exec(
+    /^\/api\/cms\/entry\/([a-f0-9]{32})(?:\/(approve|withdraw|trash|restore|image|file|move|legacy-pdf))?$/.exec(
       path,
     );
   if (!m) throw new HttpError(404, "요청한 기능이 없습니다.");
   const id = m[1],
     action = m[2];
   if (!action && method === "GET") return json(await store.get(id));
+  if (action === "legacy-pdf" && method === "GET")
+    return legacyPdf(await store.get(id));
   if (!action && method === "PUT") {
     const input = object(await readJson());
     return json(await store.save(id, Number(input.revision), input.payload));

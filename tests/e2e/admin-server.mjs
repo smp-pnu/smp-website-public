@@ -10,6 +10,7 @@ import path from 'node:path'
 import { build } from 'esbuild'
 import { build as buildUi } from 'vite'
 import { MockDrive } from '../admin-drive-fixture.ts'
+import { samplePdf } from '../../admin-lab/sample.ts'
 
 const require = createRequire(import.meta.url)
 const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve('wrangler/package.json'))('miniflare')
@@ -32,6 +33,25 @@ const bundle = await build({ entryPoints: ['admin-cloud/worker.ts'], bundle: tru
 const temporary = await mkdtemp(path.join(tmpdir(), 'smp-browser-qa-'))
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', `${temporary}/key.pem`, '-out', `${temporary}/cert.pem`, '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' })
 let mf, google
+// Synthetic published reports that still stream a public Drive file. The third
+// one answers with Drive's HTML page, as a restricted original does.
+function oldDriveFile(url) {
+  const index = Number(new URL(url).searchParams.get('id')?.match(/^qa_old_drive_(\d)$/)?.[1])
+  return index < 2 ? samplePdf(index).arrayBuffer().then(pdf => new Response(pdf, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(pdf.byteLength) } }))
+    : new Response('<html>', { headers: { 'Content-Type': 'text/html' } })
+}
+async function seedLegacyReports() {
+  const cms = await mf.getD1Database('CMS_DB')
+  for (let i = 0; i < 3; i++) {
+    const id = String(i + 1).repeat(32), item = { id, kind: 'research', title: `[QA ${i + 1}] 예전 Drive 리포트`, date: '2025-11-18', editedAt: '2026-10-08T06:18:00.000Z', summary: '타겟년도: 2026년 · Target price: 53,900원 · 상승여력: 84.3%',
+      category: '부증련', categoryColor: 'red', author: 'SMP', pinned: false, semester: '2025-2', industry: '전기장비', company: 'QA', ticker: '123456', investmentPoints: [], externalUrl: `https://drive.google.com/file/d/qa_old_drive_${i}/view`, attachments: [], displayOrder: i }
+    const payload = JSON.stringify({ item, blocks: [], cover: null })
+    await cms.batch([
+      cms.prepare("INSERT INTO cms_entries(id,kind,draft,approved,revision,approved_revision,updated_at,rank) VALUES(?,'research',?,?,3,3,'2026-10-08',?)").bind(id, payload, payload, i),
+      cms.prepare("INSERT INTO free_content(id,kind,revision,item,search_entry) VALUES(?,'research','1',?,'{}')").bind(id, JSON.stringify(item)),
+    ])
+  }
+}
 async function reset() {
   if (mf) await mf.dispose()
   google = new MockDrive()
@@ -41,7 +61,7 @@ async function reset() {
     cf: false, host: '127.0.0.1', port: 0,
     d1Databases: { ADMIN_DB: 'browser-qa-admin', CMS_DB: 'browser-qa-cms' },
     bindings: { ORIGIN: origin, DRIVE_ACCOUNT_EMAIL: google.email, SESSION_SIGNING_KEY: randomBytes(32).toString('hex'), SETUP_TOKEN_HASH: createHash('sha256').update('b'.repeat(64)).digest('hex') },
-    outboundService: async request => google.fetch(request.url, {
+    outboundService: async request => request.url.startsWith('https://drive.usercontent.google.com/') ? oldDriveFile(request.url) : google.fetch(request.url, {
       method: request.method, headers: request.headers,
       ...(['GET', 'HEAD'].includes(request.method) ? {} : { body: request.method === 'PUT' ? new Uint8Array(await request.arrayBuffer()) : await request.text() }),
     }),
@@ -68,6 +88,7 @@ const server = createServer({ key: await readFile(`${temporary}/key.pem`), cert:
     if (url.pathname.startsWith('/__qa/')) {
       if (req.headers['x-smp-qa'] !== 'local-only' || req.headers.origin && req.headers.origin !== origin) { res.writeHead(403); return res.end() }
       if (url.pathname === '/__qa/reset' && req.method === 'POST') { await reset(); return res.end('reset') }
+      if (url.pathname === '/__qa/legacy-reports' && req.method === 'POST') { await seedLegacyReports(); return res.end('seeded') }
       if (url.pathname === '/__qa/files' && req.method === 'GET') { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify([...google.files.values()].map(f => ({ name: f.name, bytes: f.data.length, trashed: f.trashed, permissions: f.permissions })))) }
       res.writeHead(404); return res.end()
     }

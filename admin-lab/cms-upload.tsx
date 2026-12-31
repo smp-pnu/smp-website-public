@@ -5,6 +5,7 @@ import {api} from './server-storage'
 import {useLab} from './use-lab'
 import {DraftEditor} from './editor'
 import {useConfirmation} from './confirm'
+import {LegacyMovePanel} from './cms/legacy-move-panel'
 import {cloudMode,storageLabel} from './mode'
 import {linkedUpload,pendingUploads,type UploadLink} from './upload-workflow'
 import type {Draft} from './model'
@@ -20,7 +21,7 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
   const lab=useLab(),confirm=useConfirmation()
   const [links,setLinks]=useState<UploadLink[]>([]),[connected,setConnected]=useState(false)
   const [checking,setChecking]=useState(true),[error,setError]=useState(''),[dirty,setDirty]=useState(false)
-  const [working,setWorking]=useState(false),[editorBusy,setEditorBusy]=useState(false),[tick,setTick]=useState(0)
+  const [working,setWorking]=useState(false),[moving,setMoving]=useState(false),[editorBusy,setEditorBusy]=useState(false),[tick,setTick]=useState(0)
   const [over,setOver]=useState(false),[moved,setMoved]=useState({id:'',step:0}),[trashOpen,setTrashOpen]=useState(false)
   const input=useRef<HTMLInputElement>(null),operation=useRef(false),reviewStart=useRef<HTMLDivElement>(null),movedRow=useRef<HTMLLIElement>(null),listTitle=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{
@@ -30,7 +31,7 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
       .catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setChecking(false)})
     return()=>{live=false}
   },[tick])
-  const busy=!!lab.progress||lab.loading||working||editorBusy
+  const busy=!!lab.progress||lab.loading||working||editorBusy||moving
   useEffect(()=>{onBusy(busy);return()=>onBusy(false)},[busy,onBusy])
   useEffect(()=>{onDirty(dirty);return()=>onDirty(false)},[dirty,onDirty])
   const selected=lab.drafts.find(d=>d.id===lab.selected),link=selected?linkedUpload(selected,links):undefined
@@ -100,13 +101,14 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
         <Upload size={30}/><h2>{target?'교체할 PDF를 선택하세요':'새 리포트 PDF를 선택하세요'}</h2>
         <p>이곳에 파일을 끌어놓거나 아래 버튼을 누르세요.</p>
         <button className="primary" disabled={busy||checking||!connected||!!error} onClick={()=>input.current?.click()}>PDF 파일 선택</button>
-        <p className="field-help">파일당 32MB · {target?'한 번에 1개':'한 번에 최대 5개'} · 새 원본 하루 10개</p>
+        <p className="field-help">파일당 32MB · {target?'한 번에 1개':'한 번에 최대 5개'} · 새 원본 하루 20개</p>
       </section>
       {!target&&<section className="upload-pending"><header><h2 ref={listTitle} tabIndex={-1}>등록을 마치지 않은 PDF <small>{lab.loading?<InlineLoading>확인 중</InlineLoading>:`${pending.length}개`}</small></h2><button disabled={busy} onClick={()=>{void lab.refresh().catch(e=>setError(e.message));setTick(n=>n+1)}}><RefreshCw size={15}/>새로고침</button></header>
         <p className="field-help">업로드 후 검토를 마치지 않은 파일만 표시합니다. 기존 리포트 전체는 ‘리포트’ 메뉴에서 관리합니다.</p>
         {lab.loading?<LoadingState label="등록 대기 PDF를 확인하는 중…" rows={2}/>:pending.length? <ul>{pending.map(d=><li key={d.id} {...row(d)}><FileText size={17}/><div><strong>{d.fields.title||d.filename}</strong><small>{d.filename} · {d.pages}쪽 · {day(d.createdAt)} 업로드</small></div><span className="upload-row-actions"><button disabled={busy||checking} onClick={()=>void choose(d.id)}>검토 계속하기</button><button disabled={busy||checking} onClick={()=>void discard(d)}><Trash2 size={15}/>등록 취소</button></span></li>)}</ul>:<p className="empty-state">등록 대기 중인 PDF가 없습니다.</p>}
         {discarded.length>0&&<details open={trashOpen} onToggle={e=>setTrashOpen(e.currentTarget.open)}><summary>등록을 취소한 PDF · {discarded.length}개</summary><p className="field-help">등록을 취소해 휴지통에 넣은 파일입니다. 복원하면 등록 대기로 돌아갑니다.{cloudMode&&' 그대로 두면 30일 뒤 자동으로 정리됩니다.'}</p><ul>{discarded.map(d=><li key={d.id} {...row(d)}><div><span>{d.fields.title||d.filename}</span><small>{d.filename} · {day(d.trashedAt??d.updatedAt)} 취소</small></div><span className="upload-row-actions"><button className="text-button" disabled={busy||checking} onClick={()=>void choose(d.id)}>열기</button><button disabled={busy||checking} onClick={()=>void restore(d)}><RotateCcw size={15}/>복원</button><button className="danger" disabled={busy||checking} onClick={()=>void erase(d)}>영구 삭제</button></span></li>)}</ul></details>}
       </section>}
+      {!target&&cloudMode&&<LegacyMovePanel disabled={busy||checking||!connected||!!error} onBusy={setMoving} onDone={()=>{void lab.refresh().catch(e=>setError(e.message));setTick(n=>n+1)}}/>}
     </>}
   </>
 }

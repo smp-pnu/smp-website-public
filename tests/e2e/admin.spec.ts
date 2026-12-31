@@ -53,6 +53,24 @@ test('Report PDF upload, review, editing and publish queue persist after reload'
   await noPageOverflow(page)
 })
 
+test('Old Drive reports move to private uploads and queue in one action', async ({ page }) => {
+  await connectTestDrive(page)
+  expect((await page.request.post('/__qa/legacy-reports', { headers: { 'X-SMP-QA': 'local-only' } })).ok()).toBe(true)
+  await page.goto('/#upload')
+  await page.getByText('예전 Drive 리포트 한 번에 옮기기 · 3개').click()
+  await page.getByRole('button', { name: '선택한 3개 옮기고 게시' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '3개 옮기기' }).click()
+  await expect(page.getByText('2개를 옮기고 게시를 요청했습니다.')).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByText(/\[QA 3\].*내려받지 못했습니다/)).toBeVisible()
+  // Only the failed report stays selected, so the same button retries it.
+  await expect(page.getByRole('button', { name: '선택한 1개 옮기고 게시' })).toBeEnabled()
+  await expect(page.getByRole('checkbox', { name: /\[QA 1\].*게시 준비 중/ })).toBeDisabled()
+  const { items } = await adminApi(page, '/cms/research')
+  expect(items.map((e: { pending: boolean }) => e.pending)).toEqual([true, true, false])
+  expect(items.map((e: { draft: { item: { title: string } } }) => e.draft.item.title)).toEqual([1, 2, 3].map(i => `[QA ${i}] 예전 Drive 리포트`))
+  await noPageOverflow(page)
+})
+
 test('Notice composition, preview and publication retain saved body', async ({ page }) => {
   await page.goto('/#notice')
   await page.getByRole('button', { name: '공지 작성', exact: true }).click()
