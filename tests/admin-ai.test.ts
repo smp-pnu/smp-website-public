@@ -147,11 +147,14 @@ test("AI daily ceiling counts errors and concurrent requests and cached results 
   const { db, sqlite } = await database(); let calls = 0
   try {
     const ai = { async run() { calls++; return { response: output } } }
-    await Promise.all(Array.from({ length: 15 }, (_, i) => extractMetadata({ ...input, hash: i.toString(16).padStart(64, "0") }, db, ai, 100000)))
-    assert.equal(calls, 10)
+    const hashes = Array.from({ length: 15 }, (_, i) => i.toString(16).padStart(64, "0"))
+    const results = await Promise.all(hashes.map(hash => extractMetadata({ ...input, hash }, db, ai, 100000)))
+    assert.equal(calls, 10); assert.equal(results.filter(result => result.candidates.length).length, 10)
+    // Hashing finishes in any order, so any ten of the fifteen may get a slot, not always the first.
+    const served = hashes[results.findIndex(result => result.candidates.length)]
     const over = await extractMetadata(input, db, ai, 100001)
     assert.match(over.warning!, /10건/); assert.equal(calls, 10)
-    assert.ok((await extractMetadata({ ...input, hash: "0".repeat(64) }, db, ai, 100002)).cached)
+    assert.ok((await extractMetadata({ ...input, hash: served }, db, ai, 100002)).cached)
     await assert.rejects(extractMetadata({ ...input, pages: ["x".repeat(12001)] }, db, ai), /요청|용량/)
     assert.equal(calls, 10)
   } finally { sqlite.close() }
