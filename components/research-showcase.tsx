@@ -22,7 +22,8 @@ export function ResearchShowcase({ items, pending = false, error }: {
   const [selectedId, setSelectedId] = useState<string>()
   const index = Math.max(0, items.findIndex(item => item.id === selectedId))
   const active = items[index]
-  const many = items.length > 6
+  const many = items.length > 7
+  const dense = !many && items.length > 4
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const [direction, setDirection] = useState(1)
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -32,7 +33,10 @@ export function ResearchShowcase({ items, pending = false, error }: {
     if (next < 0 || next >= items.length) return
     setDirection(next >= index ? 1 : -1)
     setSelectedId(items[next].id)
-    if (focus) buttons.current[next]?.focus()
+    const button = buttons.current[next], strip = button?.parentElement
+    if (focus) button?.focus({ preventScroll: true })
+    // Phones scroll the names sideways; keep the chosen one visible without moving the page.
+    if (button && strip) strip.scrollTo({ left: button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2 })
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: number) {
@@ -44,7 +48,7 @@ export function ResearchShowcase({ items, pending = false, error }: {
     select(next, true)
   }
 
-  return <section id="latest-research" className="report-exhibit" data-many={many || undefined} aria-labelledby="report-exhibit-heading">
+  return <section id="latest-research" className="report-exhibit" data-many={many || undefined} data-dense={dense || undefined} aria-labelledby="report-exhibit-heading">
     <div className="report-exhibit__inner">
       <header className="report-exhibit__heading">
         <div><p className="report-exhibit__eyebrow">LATEST RESEARCH</p><h2 id="report-exhibit-heading">우리가 발견한 기업의 가치를<br className="report-exhibit__break" /> 확인해보세요.</h2></div>
