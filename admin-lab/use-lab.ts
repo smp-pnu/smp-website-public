@@ -7,7 +7,8 @@ import { adminError } from "./errors"
 import { checkCapacity, limits, type Draft, type Fields, type DraftCommand } from "./model"
 
 export function useLab() {
-  const [aiEnabled, setAiEnabled] = useState(false)
+  // On by default. Nothing is sent until the user approves the text preview in reviewAi.
+  const [aiEnabled, setAiEnabled] = useState(true)
   const confirm = useConfirmation()
   const reviewAi = (pages: string[]) => confirm(
     "아래 텍스트만 Cloudflare AI에 전송합니다. 이름·주소 등은 자동 제거되지 않을 수 있습니다. 민감한 내용이 있으면 기본 추출을 사용해 주세요.",
