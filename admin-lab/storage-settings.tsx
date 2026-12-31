@@ -239,7 +239,7 @@ export function StorageSettings({
               </p>
             )}
             <p className="field-help">
-              새 원본 하루 10개 · PDF 한 개 32MB · 중단된 전송은 같은 파일을 다시 선택해 이어서
+              새 원본 하루 20개 · PDF 한 개 32MB · 중단된 전송은 같은 파일을 다시 선택해 이어서
               처리합니다.
             </p>
           </section>

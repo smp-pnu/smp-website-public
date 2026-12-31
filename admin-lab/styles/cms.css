@@ -733,3 +733,18 @@
   .cms-entry-table:not(.cms-entry-table--members) .order-column { grid-column: 3; grid-row: 2 / 4; align-self: end; }
   .cms-entry-table:not(.cms-entry-table--members) .entry-status { align-self: end; }
 }
+.legacy-move summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.legacy-move li {
+  padding: 12px 0;
+}
+.legacy-move .check-row {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.legacy-move .check-row small {
+  margin-left: 0;
+}

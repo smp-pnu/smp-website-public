@@ -114,7 +114,7 @@ export class DriveUploads {
           .bind(`drive-new:${day}`, (day + 1) * 86400000, driveDailyUploads)
           .first()
         if (!budget)
-          throw new HttpError(429, "Drive 새 원본 저장은 하루 10개까지 할 수 있습니다.")
+          throw new HttpError(429, `Drive 새 원본 저장은 하루 ${driveDailyUploads}개까지 할 수 있습니다. 오전 9시 이후 이어서 진행해 주세요.`)
         const ids = await this.connection.request<{ ids: string[] }>(
           "/files/generateIds?count=1&space=drive&type=files",
         )
