@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import sharp from "sharp"
 import { renderReaderPackPages } from "../lib/pdf-preview-render"
 import { encodePagePack, pagePackMaxBytes, type PackedPage } from "../lib/pdf-page-pack"
-import { preparedReader, readerPdfChunkBytes, readerPdfParts, type ReaderPdf } from "../lib/report-reader"
+import { preparedReader, readerPdfChunkBytes, readerPdfChunkedMaxBytes, readerPdfParts, type ReaderPdf } from "../lib/report-reader"
 import { sourceKey } from "../lib/cover-metadata"
 import type { Cover } from "../free/jobs/prepare"
 import { publicationLimits, publicReport, type ApprovedReport } from "../admin-publication/model"
@@ -54,7 +54,7 @@ export class LocalPublicationAssets {
   }
   async verify(r:ApprovedReport,edition:PreparedEdition) {
     const cover=edition.cover,reader=preparedReader(r.id,cover.reader)
-    if (!reader?.pagePack || reader.pageCount!==r.pages || !reader.pdf || reader.source?.bytes!==r.bytes || edition.original.bytes!==r.bytes)throw Error("Incomplete prepared edition")
+    if (!reader?.pagePack || reader.pageCount!==r.pages || !reader.pdf || reader.source?.bytes!==edition.original.bytes || edition.original.sourceBytes!==r.bytes || (!cover.phones && edition.original.bytes!==r.bytes))throw Error("Incomplete prepared edition")
     const original=preparedReader(r.id,{...cover.reader,pdf:edition.original})?.pdf
     if(!original || JSON.stringify(reader.pdf)!==JSON.stringify(original))throw Error("Reader and original PDF metadata differ")
     for(const url of new Set([cover.url,cover.previewUrl,...reader.pages.map(p=>p.url),reader.pagePack.url])) {
@@ -64,20 +64,26 @@ export class LocalPublicationAssets {
     }
     const parts=await Promise.all(readerPdfParts(edition.original).map(p=>this.get(p.url)))
     const pdf=new Uint8Array(Buffer.concat(parts))
-    if(pdf.length!==r.bytes || digest(pdf)!==cover.pdfHash || await fileIdentity(pdf)!==r.identity)throw Error("Prepared PDF integrity mismatch")
+    // A copy with phone numbers removed differs from the approved file by design.
+    if(pdf.length!==edition.original.bytes || digest(pdf)!==cover.pdfHash || (!cover.phones && await fileIdentity(pdf)!==r.identity))throw Error("Prepared PDF integrity mismatch")
   }
 }
 
 // One sequential rendering pass: the first three images are both preview
 // pages and members of the complete pack. Never runs inside a visitor Worker.
-export async function prepareApprovedPdf(r:ApprovedReport,data:Uint8Array<ArrayBuffer>,assets:LocalPublicationAssets):Promise<PreparedEdition> {
-  if(data.length!==r.bytes || await fileIdentity(data)!==r.identity || !Buffer.from(data.subarray(0,5)).equals(Buffer.from("%PDF-")))throw Error("Approved PDF integrity mismatch")
-  if(isolatedMedia())return mediaTask<PreparedEdition>('approved',r,data,async(result,files)=>{
+type Redact=(data:Uint8Array<ArrayBuffer>)=>Promise<{data:Uint8Array<ArrayBuffer>;phones:number}>
+export async function prepareApprovedPdf(r:ApprovedReport,approved:Uint8Array<ArrayBuffer>,assets:LocalPublicationAssets,redact?:Redact):Promise<PreparedEdition> {
+  if(approved.length!==r.bytes || await fileIdentity(approved)!==r.identity || !Buffer.from(approved.subarray(0,5)).equals(Buffer.from("%PDF-")))throw Error("Approved PDF integrity mismatch")
+  if(isolatedMedia())return mediaTask<PreparedEdition>('approved',r,approved,async(result,files)=>{
     for(const file of files)await assets.put(file.url,file.bytes)
     await assets.verify(r,result);return result
   })
+  // Every public file (cover, page images, PDF) is made from the redacted copy;
+  // the approved original stays in private storage.
+  const redacted=await redact?.(approved),data=redacted?.data??approved
+  if(data.length>readerPdfChunkedMaxBytes)throw Error("Redacted PDF exceeds budget")
   const hash=digest(data),modified=new Date(r.approvedAt).toUTCString(),checkedAt=Date.now()
-  const original:ReaderPdf={url:`/_reader-pdfs/${r.id}/${hash}.pdf`,bytes:data.length,chunkSize:readerPdfChunkBytes,initialChunks:[0],sourceBytes:data.length,sourceModified:modified,checkedAt}
+  const original:ReaderPdf={url:`/_reader-pdfs/${r.id}/${hash}.pdf`,bytes:data.length,chunkSize:readerPdfChunkBytes,initialChunks:[0],sourceBytes:approved.length,sourceModified:modified,checkedAt}
   const packed:PackedPage[]=[],pages:{page:number;url:string;width:number;height:number}[]=[]
   let small:Uint8Array|undefined,total=0
   await renderReaderPackPages(data,async p=>{
@@ -96,7 +102,7 @@ export async function prepareApprovedPdf(r:ApprovedReport,data:Uint8Array<ArrayB
   const pack=encodePagePack(packed),packUrl=`/_reader-pdfs/${r.id}/${digest(pack)}.pack`,coverUrl=`/report-covers/${r.id}/${digest(small)}.webp`
   await assets.put(packUrl,pack);await assets.put(coverUrl,small)
   for(const p of readerPdfParts(original))await assets.put(p.url,data.subarray(p.start,p.start+p.bytes))
-  const cover:Cover={url:coverUrl,previewUrl:pages[0].url,width:pages[0].width,height:pages[0].height,sourceKey:sourceKey(publicReport(r,1))!,pdfHash:hash,
+  const cover:Cover={url:coverUrl,previewUrl:pages[0].url,width:pages[0].width,height:pages[0].height,sourceKey:sourceKey(publicReport(r,1))!,pdfHash:hash,...(redacted?{phones:redacted.phones}:{}),
     reader:{version:1,pageCount:r.pages,pages,pagePackVersion:2,pagePack:{url:packUrl,bytes:pack.length},pdf:original,source:{key:hash,bytes:data.length,modified,checkedAt}}}
   return {cover,original}
 }

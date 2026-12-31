@@ -28,6 +28,7 @@ import {sourceKey} from '../lib/report-source-key';
 import {reportShareKey} from '../lib/report-share-image';
 import type {Cover} from '../free/jobs/prepare';
 import {resolvePdfSource} from './pdf-sources';
+import {isolatedMedia} from '../free/jobs/security/media-sandbox';
 import {isPublicationErrorCode,publicationErrors} from '../lib/publication-errors';
 import {reportSharesNeedDeployment,deployReportShareManifest} from '../free/jobs/report-share-manifest';
 
@@ -136,7 +137,9 @@ export async function publishCms(
       // They neither download/render the PDF nor spend the daily PDF allowance.
       // If the cached reader files are gone, the edition is prepared again.
       const cover=p.cover as Cover|null;
-      const samePdf=!!cover?.sourceKey && cover.sourceKey===sourceKey(p.item as ContentItem) &&
+      // Uploads prepared before phone numbers were removed are prepared once more.
+      const unchecked=!!p.upload && cover?.phones===undefined;
+      const samePdf=!unchecked && !!cover?.sourceKey && cover.sourceKey===sourceKey(p.item as ContentItem) &&
         await readerEditionPresent(job.id, cover, !!(p.item as ContentItem).managedPdf);
       if (!samePdf && prepared >= 2) {
         // Keep it leased while this batch claims, so quick jobs behind it proceed.
@@ -173,6 +176,7 @@ export async function publishCms(
             recursive: true,
           });
         }
+        if (isolatedMedia() && edition.cover.phones === undefined) throw Error("pdf_phone");
         p.cover = edition.cover;
         p.original = edition.original;
       } else if (!samePdf)

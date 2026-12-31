@@ -24,10 +24,27 @@ function python() {
     if (process.env.SMP_ALLOW_PDF_TOOL_INSTALL !== "1") throw new Error("PDF optimizer is not installed")
     // Runs only for a changed PDF on the publisher, not every scheduled check.
     await execute("python3", ["-m","venv",".smp-tools/pdf"], {timeout:30000})
-    await execute(binary, ["-m","pip","install","--only-binary=:all:","--disable-pip-version-check","-r","scripts/pdf-requirements.txt"], {timeout:120000,maxBuffer:1024*1024})
+    await execute(binary, ["-m","pip","install","--no-deps","--only-binary=:all:","--disable-pip-version-check","-r","scripts/pdf-requirements.txt"], {timeout:120000,maxBuffer:1024*1024})
     await execute(binary, [check], {timeout:10000})
     return binary
   })()
+}
+// Runs inside the isolated container. Returns the PDF to publish: the same bytes
+// when no phone number is found, otherwise a copy without the numbers.
+export async function redactReportPdf(bytes: Uint8Array<ArrayBuffer>): Promise<{data:Uint8Array<ArrayBuffer>;phones:number}> {
+  const binary = await python(), dir = await mkdtemp(join(tmpdir(), "smp-redact-"))
+  try {
+    const input=join(dir,"original.pdf"), output=join(dir,"public.pdf")
+    await writeFile(input,bytes)
+    const {stdout}=await execute(binary,[resolve("scripts/redact-report-pdf.py"),input,output],{timeout:180000,maxBuffer:65536})
+    const {phones}=JSON.parse(stdout) as {phones:unknown}
+    if(!Number.isSafeInteger(phones) || (phones as number)<0)throw new Error("Invalid redaction result")
+    return phones?{data:new Uint8Array(await readFile(output)),phones:phones as number}:{data:bytes,phones:0}
+  } catch(error) {
+    if((error as {killed?:boolean}).killed)throw Object.assign(new Error("Redaction timed out"),{name:"TimeoutError"})
+    // The tool's own message could quote the PDF. Never publish an unchecked file.
+    throw new Error("Phone number redaction failed")
+  } finally { await rm(dir,{recursive:true,force:true}) }
 }
 export async function optimizeReaderPdf(id: string, bytes: Uint8Array) {
   if (!/^[a-f0-9]{32}$/.test(id) || bytes.length > 128 * 1024 * 1024) throw new Error("Invalid PDF optimization input")

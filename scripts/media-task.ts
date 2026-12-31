@@ -5,14 +5,14 @@ import {networkInterfaces} from 'node:os'
 import {prepareApprovedPdf,LocalPublicationAssets} from '../admin-publisher/assets'
 import {prepareCover,saveImage} from '../free/jobs/prepare'
 import {prepareReaderPack} from '../free/jobs/reader-pack'
-import {optimizeReaderPdf} from '../free/jobs/reader-pdf'
+import {optimizeReaderPdf,redactReportPdf} from '../free/jobs/reader-pdf'
 import {renderReaderPages} from '../lib/pdf-preview-render'
 import {pdfFailureCode} from '../lib/publication-errors'
 async function main(){
 const {task,metadata}=JSON.parse(await readFile('/input/request.json','utf8')),data=new Uint8Array(await readFile('/input/source'))
 let result
 if(task==='approved') {
- const assets=new LocalPublicationAssets('/work/edition');await assets.init();result=await prepareApprovedPdf(metadata,data,assets);await assets.verify(metadata,result)
+ const assets=new LocalPublicationAssets('/work/edition');await assets.init();result=await prepareApprovedPdf(metadata,data,assets,redactReportPdf);await assets.verify(metadata,result)
 }else if(task==='cover')result=await prepareCover(metadata.item,undefined,{download:async()=>({data,lastModified:metadata.modified}),render:renderReaderPages,save:saveImage,optimize:optimizeReaderPdf,pack:prepareReaderPack},metadata.skip)
 else if(task==='pack')result=await prepareReaderPack(metadata.id,data)
 else if(task==='optimize')result=await optimizeReaderPdf(metadata.id,data)
