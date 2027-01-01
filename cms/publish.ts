@@ -137,8 +137,8 @@ export async function publishCms(
       // They neither download/render the PDF nor spend the daily PDF allowance.
       // If the cached reader files are gone, the edition is prepared again.
       const cover=p.cover as Cover|null;
-      // Uploads prepared before phone numbers were removed are prepared once more.
-      const unchecked=!!p.upload && cover?.phones===undefined;
+      // Uploads prepared before phone numbers and author roles were removed are prepared once more.
+      const unchecked=!!p.upload && (cover?.phones===undefined || cover.roles===undefined);
       const samePdf=!unchecked && !!cover?.sourceKey && cover.sourceKey===sourceKey(p.item as ContentItem) &&
         await readerEditionPresent(job.id, cover, !!(p.item as ContentItem).managedPdf);
       if (!samePdf && prepared >= 2) {
