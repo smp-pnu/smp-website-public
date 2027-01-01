@@ -30,16 +30,16 @@ function python() {
   })()
 }
 // Runs inside the isolated container. Returns the PDF to publish: the same bytes
-// when no phone number is found, otherwise a copy without the numbers.
-export async function redactReportPdf(bytes: Uint8Array<ArrayBuffer>): Promise<{data:Uint8Array<ArrayBuffer>;phones:number}> {
+// when nothing is found, otherwise a copy without phone numbers and author roles.
+export async function redactReportPdf(bytes: Uint8Array<ArrayBuffer>): Promise<{data:Uint8Array<ArrayBuffer>;phones:number;roles:number}> {
   const binary = await python(), dir = await mkdtemp(join(tmpdir(), "smp-redact-"))
   try {
     const input=join(dir,"original.pdf"), output=join(dir,"public.pdf")
     await writeFile(input,bytes)
     const {stdout}=await execute(binary,[resolve("scripts/redact-report-pdf.py"),input,output],{timeout:180000,maxBuffer:65536})
-    const {phones}=JSON.parse(stdout) as {phones:unknown}
-    if(!Number.isSafeInteger(phones) || (phones as number)<0)throw new Error("Invalid redaction result")
-    return phones?{data:new Uint8Array(await readFile(output)),phones:phones as number}:{data:bytes,phones:0}
+    const {phones,roles}=JSON.parse(stdout) as {phones:unknown;roles:unknown}
+    if([phones,roles].some(n=>!Number.isSafeInteger(n) || (n as number)<0))throw new Error("Invalid redaction result")
+    return phones||roles?{data:new Uint8Array(await readFile(output)),phones:phones as number,roles:roles as number}:{data:bytes,phones:0,roles:0}
   } catch(error) {
     if((error as {killed?:boolean}).killed)throw Object.assign(new Error("Redaction timed out"),{name:"TimeoutError"})
     // The tool's own message could quote the PDF. Never publish an unchecked file.
