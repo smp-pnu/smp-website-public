@@ -170,6 +170,10 @@ export class CloudStore {
       trashedAt: null,
     }
     const inserts = [
+      // A computer that slept past the limit continues with the parts it already sent.
+      this.db
+        .prepare("UPDATE objects SET expires=? WHERE status='staging' AND owner=? AND hash=? AND pdf_bytes=?")
+        .bind(this.now + stagingMs, owner, hash, bytes),
       // A closed tab leaves its unfinished upload in the only slot. Let the same
       // operator start another PDF once no part has arrived for three minutes.
       this.db
@@ -250,7 +254,7 @@ export class CloudStore {
   async stage(id: string, owner: string) {
     const row = await this.get(id, false)
     if (row.owner !== owner || row.status !== "staging" || !row.expires || row.expires <= this.now)
-      throw new HttpError(409, "업로드가 만료됐거나 이미 완료됐습니다. 다시 선택해 주세요.")
+      throw new HttpError(410, "업로드가 만료됐거나 이미 완료됐습니다. 다시 선택해 주세요.")
     return row
   }
   async put(

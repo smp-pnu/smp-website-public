@@ -64,6 +64,19 @@ test("a part waits out a stopped Worker and a leftover lease, then preserves sta
   assert.equal(first, 6); assert.equal(second, 7); assert.equal(cleanup, 0)
   assert.ok(waits.slice(5).reduce((sum, ms) => sum + ms, 0) > 120_000, "waits longer than the two-minute transfer lease")
 })
+test("an upload that expired while the computer slept starts again by itself", async t => {
+  skipPauses(t)
+  let starts = 0, expired = false
+  t.mock.method(globalThis, "fetch", async (path: string) => {
+    if (path === "/api/uploads") { starts++; return Response.json({ id: "stage" }) }
+    if (path.endsWith("/pdf/1") && !expired) { expired = true; return Response.json({ error: "만료" }, { status: 410 }) }
+    return Response.json(path.endsWith("/finish") ? draft : { ok: true })
+  })
+  assert.deepEqual(await insertDraft(draft, assets), draft)
+  assert.equal(starts, 2)
+  t.mock.method(globalThis, "fetch", async (path: string) => path === "/api/uploads" ? Response.json({ id: "stage" }) : Response.json({ error: "만료" }, { status: 410 }))
+  await assert.rejects(insertDraft(draft, assets), /PDF 전송 1\/2: 만료/)
+})
 test("validation and quota responses are never retried", async t => {
   let calls = 0
   t.mock.method(globalThis, "fetch", async () => { calls++; return Response.json({ error: "무료 한도" }, { status: 429 }) })

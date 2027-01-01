@@ -1,8 +1,16 @@
-import { api, ApiConnectionError, retrying } from "./server-storage"
+import { api, ApiConnectionError, ApiResponseError, retrying } from "./server-storage"
 import type { Assets, Draft } from "./model"
 import { chunkBytes, fileIdentity, sha256 } from "../admin-cloud/protocol"
 export { listDrafts, readCover, mutateDraft } from "./server-storage"
-export async function insertDraft(
+// The upload expired while the computer slept. Starting again resumes it.
+class UploadExpired extends Error {}
+export async function insertDraft(...args: Parameters<typeof sendDraft>): Promise<Draft> {
+  for (let restarts = 0; ; restarts++) {
+    try { return await sendDraft(...args) }
+    catch (error) { if (!(error instanceof UploadExpired) || restarts >= 2) throw error }
+  }
+}
+async function sendDraft(
   draft: Draft,
   assets: Assets,
   signal?: AbortSignal,
@@ -19,7 +27,8 @@ export async function insertDraft(
         waiting: (attempt, total) => progress?.(`${step} · 연결 재시도 ${attempt}/${total}`) })
     } catch (error) {
       signal?.throwIfAborted()
-      throw Error(
+      const Failure = error instanceof ApiResponseError && error.status === 410 ? UploadExpired : Error
+      throw new Failure(
         `${step}: ${error instanceof TypeError ? new ApiConnectionError().message : error instanceof Error ? error.message : "저장하지 못했습니다."}`,
       )
     }

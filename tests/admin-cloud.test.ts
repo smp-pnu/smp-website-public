@@ -523,7 +523,7 @@ test("cloud staging is bounded, expires and cleans up; rate cap and capacity are
     )
     f.time(31 * 60_000)
     await f.login()
-    assert.equal((await f.call(`/api/uploads/${id}/finish`, "POST")).status, 409)
+    assert.equal((await f.call(`/api/uploads/${id}/finish`, "POST")).status, 410)
     const second = await f.begin()
     assert.notEqual(second.id, id)
     assert.equal(f.db.prepare("SELECT count(*) AS n FROM chunks").get()!.n, 0)

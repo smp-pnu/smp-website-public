@@ -31,6 +31,19 @@ const steps: MoveSteps = {
   publish: (id, revision) => retrying(() => request<Entry>(`/entry/${id}/approve`, 'POST', { revision })),
 }
 
+// Keeps the screen on while this tab is in front. The browser drops the lock when
+// the tab is hidden, so take it again on return. Moving works without it too.
+function keepAwake() {
+  let lock: WakeLockSentinel | undefined, done = false
+  const take = () => {
+    if (!done && document.visibilityState === 'visible') void navigator.wakeLock?.request('screen')
+      .then(next => { if (done) void next.release(); else lock = next }).catch(() => {})
+  }
+  take()
+  document.addEventListener('visibilitychange', take)
+  return () => { done = true; document.removeEventListener('visibilitychange', take); void lock?.release().catch(() => {}) }
+}
+
 export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolean; onBusy: (busy: boolean) => void; onDone: () => void }) {
   const confirm = useConfirmation(), stop = useRef(false), running = useRef(false)
   const [data, setData] = useState<LegacyReports | null>(null), [checked, setChecked] = useState<string[]>([]), [error, setError] = useState('')
@@ -49,15 +62,16 @@ export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolea
   const move = async () => {
     if (running.current || !targets.length) return
     running.current = true
+    let release = () => {}
     try {
-      if (!await confirm('예전 Drive PDF를 비공개 저장소로 옮기고 다시 게시합니다. 제목·날짜·순서와 페이지 주소는 그대로이고, 게시용 PDF에서는 휴대전화 번호를 지웁니다. 준비가 끝날 때까지는 지금 공개본이 유지됩니다. 끝날 때까지 이 창을 닫지 마세요.',
+      if (!await confirm('예전 Drive PDF를 비공개 저장소로 옮기고 다시 게시합니다. 제목·날짜·순서와 페이지 주소는 그대로이고, 게시용 PDF에서는 휴대전화 번호를 지웁니다. 준비가 끝날 때까지는 지금 공개본이 유지됩니다. 끝날 때까지 이 창을 닫거나 노트북을 덮지 마세요.',
         { title: `${targets.length}개를 옮기고 게시할까요?`, acceptLabel: `${targets.length}개 옮기기`, preview: targets.map(r => r.item.title).join('\n'), previewLabel: '옮길 리포트 목록' })) return
-      stop.current = false; setStopping(false); setResult(null); onBusy(true)
+      stop.current = false; setStopping(false); setResult(null); onBusy(true); release = keepAwake()
       const done = await moveLegacyReports(targets, steps, (index, step) => setProgress(`${index + 1}/${targets.length} · ${targets[index].item.title} · ${step}`), () => stop.current)
       setResult(done)
       await load([...done.failures.map(f => f.id), ...done.remaining])
       onDone()
-    } finally { running.current = false; setProgress(''); onBusy(false) }
+    } finally { release(); running.current = false; setProgress(''); onBusy(false) }
   }
   return <section className="upload-pending legacy-move"><details>
     <summary>예전 Drive 리포트 한 번에 옮기기 · {data.reports.length}개</summary>

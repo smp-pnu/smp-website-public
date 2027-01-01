@@ -138,6 +138,12 @@ test('a closed tab does not block the next PDF, while an active upload keeps its
     f.tick(2 * 60_000)
     await assert.rejects(begin('b'), /409/, 'a part arrived two minutes ago')
     assert.equal(await begin('a'), first, 'the same PDF resumes')
+    // The computer slept past the limit: the part is refused, and the same PDF continues.
+    f.tick(31 * 60_000)
+    await f.login()
+    await assert.rejects(f.call(`/api/uploads/${first}/pdf/1`, 'PUT', part), /410/)
+    assert.equal(await begin('a'), first)
+    assert.equal(f.sqlite.prepare("SELECT count(*) n FROM chunks WHERE kind='pdf'").get()?.n, 1, 'the part already sent is kept')
     f.tick(3 * 60_000 + 1)
     assert.notEqual(await begin('b'), first)
     assert.equal(f.sqlite.prepare('SELECT count(*) n FROM objects').get()?.n, 1)

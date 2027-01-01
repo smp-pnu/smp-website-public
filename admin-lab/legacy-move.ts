@@ -38,7 +38,8 @@ async function moveOne(report: LegacyReport, steps: MoveSteps, progress: (step: 
     progress('예전 PDF를 내려받는 중')
     const filename = legacyFilename(report.item.title), pdf = new File([await steps.download(report.id)], filename, { type: 'application/pdf' })
     progress('PDF를 확인하는 중')
-    const { hash, pages, cover } = await steps.prepare(pdf), now = new Date().toISOString()
+    // A computer that wakes from sleep reports the elapsed time limit at once.
+    const { hash, pages, cover } = await steps.prepare(pdf).catch(() => steps.prepare(pdf)), now = new Date().toISOString()
     let draft: Draft = { id: crypto.randomUUID(), hash, filename, fileBytes: pdf.size, storedBytes: pdf.size + cover.size, pages, fields: legacyFields(report.item),
       evidence: [], warnings: [], revision: 1, approvedRevision: null, approvedAt: null, updatedAt: now, createdAt: now, trashedAt: null }
     // An unfinished transfer keeps the only upload slot so that a retry resumes

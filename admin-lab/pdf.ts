@@ -69,7 +69,9 @@ export async function analyzePdf(filename: string, bytes: Uint8Array, signal: Ab
       if (!context) throw Error("이 브라우저에서 표지를 만들 수 없습니다.")
       let cover: Blob
       try {
-        await page.render({ canvas, canvasContext: context, viewport, background: "white" }).promise
+        // The default intent draws on animation frames, which browsers stop for a
+        // hidden tab. The cover would then never finish and hit the time limit.
+        await page.render({ canvas, canvasContext: context, viewport, background: "white", intent: "print" }).promise
         cover = await encodePdfCover(canvas, signal)
       } finally { canvas.width = 1; canvas.height = 1; page.cleanup() }
       signal.throwIfAborted()

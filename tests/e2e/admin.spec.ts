@@ -62,6 +62,8 @@ test('Old Drive reports move to private uploads and queue in one action', async 
   let stopped = 0
   await page.route('**/api/uploads/*/pdf/0', route => stopped++ === 0 ? route.fulfill({ status: 503, contentType: 'text/html', body: '<html>' }) : route.fallback())
   await page.getByRole('button', { name: '선택한 3개 옮기고 게시' }).click()
+  // A hidden tab gets no animation frames, and PDF covers must not wait for them.
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
   await page.getByRole('alertdialog').getByRole('button', { name: '3개 옮기기' }).click()
   await expect(page.getByText('2개를 옮기고 게시를 요청했습니다.')).toBeVisible({ timeout: 45_000 })
   await expect(page.getByText(/\[QA 3\].*내려받지 못했습니다/)).toBeVisible()
