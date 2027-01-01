@@ -187,7 +187,7 @@ def clean(page, ocr):
 def main(source, destination):
     with pymupdf.open(source) as pdf:
         pages, removed, changed = len(pdf), 0, set(range(OCR_PAGES))
-        roles = role_boxes(pdf[0])
+        roles = role_boxes(pdf[0]) if pages else []
         if roles:
             hide(pdf[0], roles)
         for page in pdf:
