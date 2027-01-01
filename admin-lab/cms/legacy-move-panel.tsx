@@ -5,30 +5,30 @@ import { insertDraft, mutateDraft } from '../cloud-storage'
 import { useConfirmation } from '../confirm'
 import { legacyBatch, moveLegacyReports, type MoveResult, type MoveSteps } from '../legacy-move'
 import { analyzePdf, fingerprint } from '../pdf'
-import { api } from '../server-storage'
+import { api, retrying } from '../server-storage'
 import { InlineLoading } from '../ui/loading'
 import { request } from './api'
 
 const labels: Record<LegacyStage, string> = { move: '', publish: 'PDF 옮김 · 게시 필요', edited: '게시하지 않은 수정이 있음', pending: '게시 준비 중', failed: '게시 준비 실패 · 리포트에서 확인' }
 const selectable = (r: LegacyReport) => r.stage === 'move' || r.stage === 'publish'
 const steps: MoveSteps = {
-  async download(id) {
+  download: id => retrying(async () => {
     const response = await api(`/cms/entry/${id}/legacy-pdf`)
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       return await Promise.race([response.blob(), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('예전 PDF를 3분 안에 내려받지 못했습니다. 다시 시도해 주세요.')), 180_000) })])
     } finally { clearTimeout(timer) }
-  },
+  }),
   async prepare(file) {
     const signal = new AbortController().signal, { bytes, hash } = await fingerprint(file, signal)
     const { pages, cover } = await analyzePdf(file.name, bytes, signal, () => {})
     return { hash, pages, cover }
   },
   upload: (draft, assets, progress) => insertDraft(draft, assets, undefined, progress),
-  approveUpload: draft => mutateDraft(draft.id, draft.revision, { type: 'approve', reviewed: true }),
-  entry: id => request<Entry>(`/entry/${id}`),
-  attach: (id, target) => request<Entry>('/import-upload', 'POST', { id, target }),
-  publish: (id, revision) => request<Entry>(`/entry/${id}/approve`, 'POST', { revision }),
+  approveUpload: draft => retrying(() => mutateDraft(draft.id, draft.revision, { type: 'approve', reviewed: true })),
+  entry: id => retrying(() => request<Entry>(`/entry/${id}`)),
+  attach: (id, target) => retrying(() => request<Entry>('/import-upload', 'POST', { id, target })),
+  publish: (id, revision) => retrying(() => request<Entry>(`/entry/${id}/approve`, 'POST', { revision })),
 }
 
 export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolean; onBusy: (busy: boolean) => void; onDone: () => void }) {

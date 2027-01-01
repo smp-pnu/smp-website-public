@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { test } from "node:test"
+import { test, type TestContext } from "node:test"
 import { insertDraft } from "../admin-lab/cloud-storage"
 import { api, setApiSession } from "../admin-lab/server-storage"
 import { emptyFields, type Draft } from "../admin-lab/model"
@@ -9,7 +9,18 @@ const draft: Draft = { id: "test", hash: "a".repeat(64), filename: "test.pdf", f
   fields: emptyFields(), evidence: [], warnings: [], revision: 1, approvedRevision: null, approvedAt: null, createdAt: "", updatedAt: "", trashedAt: null }
 const assets = { id: draft.id, pdf: new Blob([new Uint8Array(draft.fileBytes).fill(10)]), cover: new Blob([new Uint8Array(10).fill(20)]) }
 
+// Keep the request timeout, but do not wait between attempts.
+function skipPauses(t: TestContext) {
+  const real = globalThis.setTimeout, waits: number[] = []
+  t.mock.method(globalThis, "setTimeout", ((run: () => void, ms: number) => {
+    if (ms !== 45_000) waits.push(ms)
+    return real(run, ms === 45_000 ? ms : 0)
+  }) as typeof setTimeout)
+  return waits
+}
+
 test("network loss retries only the same upload chunk/finalization; binary bytes and CSRF are preserved", async t => {
+  skipPauses(t)
   setApiSession({ username: "test", csrf: "test-csrf" })
   const bodies: ArrayBuffer[] = [], steps: string[] = [], calls: string[] = []
   let droppedChunk = false, droppedFinish = false
@@ -36,19 +47,22 @@ test("network loss retries only the same upload chunk/finalization; binary bytes
   assert.equal(bodies.length, 2); assert.deepEqual(bodies[0], bodies[1])
   assert.equal(calls.filter(path => path.endsWith("/finish")).length, 2)
   assert.equal(calls.filter(path => path.endsWith("/pdf/1")).length, 1)
-  assert.ok(steps.includes("저장 확인 · 연결 재시도 2/2"))
+  assert.ok(steps.includes("저장 확인 · 연결 재시도 1/6"))
 })
-test("upload retry budget is shared across the file and preserves staging for later resume", async t => {
+test("a part waits out a stopped Worker and a leftover lease, then preserves staging for later resume", async t => {
+  const waits = skipPauses(t)
   let first = 0, second = 0, cleanup = 0
   t.mock.method(globalThis, "fetch", async (path: string, options: RequestInit) => {
     if (path === "/api/uploads") return Response.json({ id: "stage" })
     if (options.method === "DELETE") { cleanup++; return Response.json({ ok: true }) }
-    if (path.endsWith("/pdf/0") && first++ > 0) return Response.json({ ok: true })
-    if (path.endsWith("/pdf/1")) second++
+    // Cloudflare answers for a stopped Worker with its own HTML page.
+    if (path.endsWith("/pdf/0")) return first++ < 5 ? new Response("<html>error 1102", { status: 503 }) : Response.json({ ok: true })
+    second++
     throw new TypeError("Load failed")
   })
   await assert.rejects(insertDraft(draft, assets), /PDF 전송 2\/2: 서버 연결/)
-  assert.equal(first, 2); assert.equal(second, 2); assert.equal(cleanup, 0)
+  assert.equal(first, 6); assert.equal(second, 7); assert.equal(cleanup, 0)
+  assert.ok(waits.slice(5).reduce((sum, ms) => sum + ms, 0) > 120_000, "waits longer than the two-minute transfer lease")
 })
 test("validation and quota responses are never retried", async t => {
   let calls = 0

@@ -1,23 +1,7 @@
-import { api, ApiConnectionError } from "./server-storage"
+import { api, ApiConnectionError, retrying } from "./server-storage"
 import type { Assets, Draft } from "./model"
 import { chunkBytes, fileIdentity, sha256 } from "../admin-cloud/protocol"
 export { listDrafts, readCover, mutateDraft } from "./server-storage"
-function pause(signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    signal?.throwIfAborted()
-    const finish = () => {
-      signal?.removeEventListener("abort", abort)
-      resolve()
-    }
-    const timer = setTimeout(finish, 750)
-    const abort = () => {
-      clearTimeout(timer)
-      signal?.removeEventListener("abort", abort)
-      reject(signal?.reason)
-    }
-    signal?.addEventListener("abort", abort, { once: true })
-  })
-}
 export async function insertDraft(
   draft: Draft,
   assets: Assets,
@@ -25,28 +9,19 @@ export async function insertDraft(
   progress?: (step: string) => void,
   replace?: { id: string; revision: number },
 ): Promise<Draft> {
-  // These upload endpoints are idempotent. Share two retries across the whole
-  // file, rather than multiplying requests for every chunk or other mutations.
-  let retries = 0
+  // These upload endpoints are idempotent, so each step waits out an interruption
+  // on its own. Starting fails early: nothing has been sent that could be lost.
   const rawSha256 = await sha256(new Uint8Array(await assets.pdf.arrayBuffer()))
   const request = async <T>(step: string, run: () => Promise<T>): Promise<T> => {
-    while (true) {
+    progress?.(step)
+    try {
+      return await retrying(run, { signal, attempts: step === "업로드 시작" ? 2 : undefined,
+        waiting: (attempt, total) => progress?.(`${step} · 연결 재시도 ${attempt}/${total}`) })
+    } catch (error) {
       signal?.throwIfAborted()
-      progress?.(step)
-      try {
-        return await run()
-      } catch (error) {
-        signal?.throwIfAborted()
-        if ((error instanceof ApiConnectionError || error instanceof TypeError) && retries < 2) {
-          retries++
-          progress?.(`${step} · 연결 재시도 ${retries}/2`)
-          await pause(signal)
-          continue
-        }
-        throw Error(
-          `${step}: ${error instanceof TypeError ? new ApiConnectionError().message : error instanceof Error ? error.message : "저장하지 못했습니다."}`,
-        )
-      }
+      throw Error(
+        `${step}: ${error instanceof TypeError ? new ApiConnectionError().message : error instanceof Error ? error.message : "저장하지 못했습니다."}`,
+      )
     }
   }
   const started = await request("업로드 시작", async () =>

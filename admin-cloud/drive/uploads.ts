@@ -73,7 +73,7 @@ export class DriveUploads {
       .bind(lease, this.now + 120_000, id, this.now)
       .first()
     if (!claimed)
-      throw new HttpError(409, "이 파일의 전송을 확인 중입니다. 잠시 후 다시 시도해 주세요.")
+      throw new HttpError(503, "이 파일의 전송을 확인 중입니다. 잠시 후 다시 시도해 주세요.")
     try {
       return await work()
     } finally {

@@ -123,3 +123,24 @@ test('a run stops at limits and transfer failures, and continues past a single u
   const stopped = await run({}, () => calls++ > 0)
   assert.deepEqual([stopped.completed.length, stopped.remaining.length], [1, 2])
 })
+
+test('a closed tab does not block the next PDF, while an active upload keeps its slot', async () => {
+  const f = await publicationFixture()
+  try {
+    await f.connectDrive()
+    const meta = (c: string) => ({ filename: `${c}.pdf`, hash: c.repeat(64), rawSha256: c.repeat(64), fileBytes: chunkBytes * 2, coverBytes: 100, pages: 1, fields: legacyFields(item('a'.repeat(32))), evidence: [], warnings: [] })
+    const begin = async (c: string) => (await (await f.call('/api/uploads', 'POST', meta(c))).json()).id as string
+    const first = await begin('a')
+    await assert.rejects(begin('b'), /409.*3분 뒤/)
+    f.tick(2 * 60_000)
+    const part = new Uint8Array(chunkBytes).fill(32); part.set(new TextEncoder().encode('%PDF-1.7\n1 0 obj'))
+    await f.call(`/api/uploads/${first}/pdf/0`, 'PUT', part)
+    f.tick(2 * 60_000)
+    await assert.rejects(begin('b'), /409/, 'a part arrived two minutes ago')
+    assert.equal(await begin('a'), first, 'the same PDF resumes')
+    f.tick(3 * 60_000 + 1)
+    assert.notEqual(await begin('b'), first)
+    assert.equal(f.sqlite.prepare('SELECT count(*) n FROM objects').get()?.n, 1)
+    assert.equal(f.sqlite.prepare('SELECT count(*) n FROM abandoned_drive_files').get()?.n, 1, 'the partial Drive file is queued for cleanup')
+  } finally { f.sqlite.close() }
+})

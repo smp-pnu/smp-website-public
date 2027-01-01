@@ -28,6 +28,8 @@ export type ObjectRow = {
   data: string
 }
 export type ChunkRow = { part: number; bytes: number; hash: string; data: string }
+const stagingMs = 30 * 60_000,
+  idleMs = 3 * 60_000
 export class CloudStore {
   constructor(
     readonly db: Database,
@@ -168,6 +170,11 @@ export class CloudStore {
       trashedAt: null,
     }
     const inserts = [
+      // A closed tab leaves its unfinished upload in the only slot. Let the same
+      // operator start another PDF once no part has arrived for three minutes.
+      this.db
+        .prepare("UPDATE objects SET expires=? WHERE status='staging' AND owner=? AND hash<>? AND expires<?")
+        .bind(this.now - 1, owner, hash, this.now + stagingMs - idleMs),
       this.abandonExpired(),
       this.db.prepare("DELETE FROM objects WHERE status='staging' AND expires<?").bind(this.now),
       this.db.prepare("DELETE FROM usage WHERE expires<?").bind(this.now),
@@ -184,7 +191,7 @@ export class CloudStore {
           owner,
           bytes,
           cover,
-          this.now + 30 * 60_000,
+          this.now + stagingMs,
           JSON.stringify(draft),
           (drive ? 500 : limits.drafts) + (target ? 1 : 0),
           drive ? cover : bytes + cover,
@@ -218,7 +225,7 @@ export class CloudStore {
     if (!row)
       throw new HttpError(
         409,
-        `다른 업로드가 진행 중이거나 저장 한도(${drive ? 500 : 50}개·DB 파일 200MB)에 도달했습니다. 중단된 업로드는 30분 뒤 정리 대상이 됩니다.`,
+        `다른 업로드가 진행 중이거나 저장 한도(${drive ? 500 : 50}개·DB 파일 200MB)에 도달했습니다. 중단된 업로드가 있으면 3분 뒤 다시 시도해 주세요.`,
       )
     if (row.owner !== owner || row.pdf_bytes !== bytes)
       throw new HttpError(409, "기존 업로드 정보를 확인해 주세요.")
@@ -234,9 +241,9 @@ export class CloudStore {
           .bind(row.id, row.id),
         this.db
           .prepare(
-            "UPDATE objects SET cover_bytes=?,data=json_set(data,'$.storedBytes',?) WHERE id=? AND status='staging'",
+            "UPDATE objects SET cover_bytes=?,expires=?,data=json_set(data,'$.storedBytes',?) WHERE id=? AND status='staging'",
           )
-          .bind(cover, draft.storedBytes, row.id),
+          .bind(cover, this.now + stagingMs, draft.storedBytes, row.id),
       ])
     return { id: row.id }
   }
@@ -267,6 +274,10 @@ export class CloudStore {
       ON CONFLICT(object_id,kind,part) DO NOTHING`,
       )
       .bind(row.id, kind, part, bytes, hash, data, row.id, this.now)
+      .run()
+    await this.db
+      .prepare("UPDATE objects SET expires=? WHERE id=? AND status='staging' AND expires>?")
+      .bind(this.now + stagingMs, row.id, this.now)
       .run()
   }
   async parts(id: string, kind: string, withData = false) {
