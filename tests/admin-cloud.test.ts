@@ -524,7 +524,14 @@ test("cloud staging is bounded, expires and cleans up; rate cap and capacity are
     f.time(31 * 60_000)
     await f.login()
     assert.equal((await f.call(`/api/uploads/${id}/finish`, "POST")).status, 410)
-    const second = await f.begin()
+    // The same PDF continues after its limit passed; any other PDF clears it.
+    assert.equal((await f.begin()).id, id)
+    assert.ok(Number(f.db.prepare("SELECT count(*) AS n FROM chunks WHERE kind='pdf'").get()!.n) > 0)
+    f.time(31 * 60_000)
+    await f.login()
+    const other = await f.call("/api/uploads", "POST", await f.meta(f.pdf, { hash: "f".repeat(64) }))
+    assert.equal(other.status, 201)
+    const second = (await other.json()) as { id: string }
     assert.notEqual(second.id, id)
     assert.equal(f.db.prepare("SELECT count(*) AS n FROM chunks").get()!.n, 0)
     await f.call(`/api/uploads/${second.id}`, "DELETE")
