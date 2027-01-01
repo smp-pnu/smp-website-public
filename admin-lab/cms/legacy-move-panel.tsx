@@ -3,7 +3,7 @@ import type { Entry } from '../../cms/model'
 import type { LegacyReport, LegacyReports, LegacyStage } from '../../cms/legacy-reports'
 import { insertDraft, mutateDraft } from '../cloud-storage'
 import { useConfirmation } from '../confirm'
-import { legacyBatch, moveLegacyReports, type MoveResult, type MoveSteps } from '../legacy-move'
+import { moveLegacyReports, type MoveResult, type MoveSteps } from '../legacy-move'
 import { analyzePdf, fingerprint } from '../pdf'
 import { api, retrying } from '../server-storage'
 import { InlineLoading } from '../ui/loading'
@@ -52,7 +52,7 @@ export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolea
     try {
       const next: LegacyReports = await request('/legacy-reports')
       setData(next); setError('')
-      setChecked(next.reports.filter(r => selectable(r) && (keep ? keep.includes(r.id) : r.stage === 'move')).slice(0, legacyBatch).map(r => r.id))
+      setChecked(next.reports.filter(r => selectable(r) && (keep ? keep.includes(r.id) : r.stage === 'move')).map(r => r.id))
     } catch (e) { setError((e as Error).message) }
   }
   useEffect(() => { void load() }, [])
@@ -75,7 +75,7 @@ export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolea
   }
   return <section className="upload-pending legacy-move"><details>
     <summary>예전 Drive 리포트 한 번에 옮기기 · {data.reports.length}개</summary>
-    <p className="field-help">공개 Drive 링크로 연결된 리포트를 등록 방식으로 바꿉니다. 옮긴 리포트는 휴대전화 번호를 지운 PDF로 다시 게시됩니다. 한 번에 {legacyBatch}개까지, 새 원본과 게시 준비는 하루 {legacyBatch}개까지 처리합니다.</p>
+    <p className="field-help">공개 Drive 링크로 연결된 리포트를 등록 방식으로 바꿉니다. 옮긴 리포트는 휴대전화 번호를 지운 PDF로 다시 게시됩니다. 개수 제한 없이 하나씩 차례로 처리합니다.</p>
     {error && <p role="alert" className="error-panel">{error}</p>}
     {progress && <div className="upload-progress"><InlineLoading>{progress}</InlineLoading><button disabled={stopping} onClick={() => { stop.current = true; setStopping(true) }}>{stopping ? '이 리포트까지 옮기고 멈춥니다' : '멈추기'}</button></div>}
     {result && <div role="status" className={result.failures.length ? 'error-panel' : 'success-panel'}>
@@ -84,7 +84,7 @@ export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolea
     </div>}
     {data.reports.length > 0 && <>
       <div className="cms-actions"><button className="primary" disabled={busy || disabled || !targets.length} onClick={() => void move()}>선택한 {targets.length}개 옮기고 게시</button><button disabled={busy} onClick={() => setChecked([])}>선택 해제</button><button disabled={busy} onClick={() => { setResult(null); void load() }}>목록 새로고침</button></div>
-      <ul>{data.reports.map(r => <li key={r.id}><label className="check-row"><input type="checkbox" checked={checked.includes(r.id)} disabled={busy || !selectable(r) || (!checked.includes(r.id) && checked.length >= legacyBatch)}
+      <ul>{data.reports.map(r => <li key={r.id}><label className="check-row"><input type="checkbox" checked={checked.includes(r.id)} disabled={busy || !selectable(r)}
         onChange={e => setChecked(e.target.checked ? [...checked, r.id] : checked.filter(id => id !== r.id))}/><span><strong>{r.item.title}</strong><small>{[r.item.date.slice(0, 10), labels[r.stage]].filter(Boolean).join(' · ')}</small></span></label></li>)}</ul>
     </>}
     {data.moved.length > 0 && <details><summary>공유를 꺼야 할 예전 원본 · {data.moved.length}개</summary><p className="field-help">옮긴 뒤에도 예전 Drive 파일은 링크를 아는 사람이 열 수 있습니다. 파일을 열어 공유를 ‘제한됨’으로 바꿔 주세요. 이미 바꾼 파일도 이 목록에는 남습니다.</p>

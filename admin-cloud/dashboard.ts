@@ -6,7 +6,7 @@ import { metadataDailyLimit } from "./ai-metadata"
 import { storageBytesSql } from "./report-versions"
 import { DriveConnection, validFileId } from "./drive/connection"
 import { dashboardSnapshot } from "./dashboard-cache"
-import { adminDailyRequests, driveDailyUploads } from "./operation-limits"
+import { adminDailyRequests } from "./operation-limits"
 
 export async function dashboardData(admin: Database, cms: Database, now = Date.now()): Promise<DashboardData> {
   const day = Math.floor(now / 86400000)
@@ -43,7 +43,7 @@ export async function dashboardData(admin: Database, cms: Database, now = Date.n
       metadataBytes:storage.metadataBytes,metadataLimit:64*1024*1024,entries:storage.entries,entryLimit:cmsLimits.entries },
     originals: {...originals,legacyReports:storage.legacyReports,staging:local.staging}, files: files.results,
     jobs: {...jobs,cleanup:local.cleanup,cleanupFailed:local.cleanupFailed},
-    daily: {requests:hits.get(`day:${day}`)??0,requestsLimit:adminDailyRequests,uploads:hits.get(`drive-new:${day}`)??0,uploadsLimit:driveDailyUploads,
+    daily: {requests:hits.get(`day:${day}`)??0,requestsLimit:adminDailyRequests,uploads:hits.get(`drive-new:${day}`)??0,
       ai:hits.get(`metadata-day:${day}`)??0,aiLimit:metadataDailyLimit,resetsAt:(day+1)*86400000},
   }
 }

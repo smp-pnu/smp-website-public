@@ -137,8 +137,8 @@ function DashboardDetails({data,onNavigate}:Props & {data:DashboardData}) {
     </section>
     <div className="ops-columns">
       <section className="ops-panel"><header><h2>오늘의 처리량</h2><span className="ops-muted">매일 09:00 KST 초기화</span></header>
-        <div className="ops-daily"><Meter label="Drive 새 원본 저장 시도" value={d.uploads} limit={d.uploadsLimit} bytes={false}/><Meter label="AI 입력 보완 시도" value={d.ai} limit={d.aiLimit} bytes={false}/><Meter label="관리자 API 요청" value={d.requests} limit={d.requestsLimit} bytes={false}/></div>
-        <p className="ops-footnote">성공 여부와 관계없이 예산을 사용한 시도 수입니다. 다음 초기화 {time(d.resetsAt)}. 방문자 수·사이트 전체 요청량·CPU 사용량은 포함하지 않습니다.</p>
+        <div className="ops-daily"><Meter label="AI 입력 보완 시도" value={d.ai} limit={d.aiLimit} bytes={false}/><Meter label="관리자 API 요청" value={d.requests} limit={d.requestsLimit} bytes={false}/></div>
+        <p className="ops-footnote">오늘 Drive에 새로 저장한 원본은 {d.uploads.toLocaleString()}개이며 하루 한도가 없습니다. 위 수치는 성공 여부와 관계없이 예산을 사용한 시도 수입니다. 다음 초기화 {time(d.resetsAt)}. 방문자 수·사이트 전체 요청량·CPU 사용량은 포함하지 않습니다.</p>
         <a className="ops-external" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare 사용량 확인 <ArrowUpRight size={14}/></a>
       </section>
       <section className="ops-panel"><header><h2>PDF 보관 현황</h2><button className="ops-text-button" onClick={()=>onNavigate('research')}>리포트 관리 <ArrowUpRight size={14}/></button></header>

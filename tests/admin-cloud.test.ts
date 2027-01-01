@@ -1,4 +1,3 @@
-import { driveDailyUploads } from "../admin-cloud/operation-limits"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { readFile } from "node:fs/promises"
@@ -1631,7 +1630,7 @@ test("history budget rejects a write atomically and does not destroy the last ap
   }
 })
 
-test("Drive quota/day cap and full-file checksum fail closed without altering saved content", async () => {
+test("Drive quota and full-file checksum fail closed without altering saved content", async () => {
   const google = new MockDrive(),
     f = await fixture(origin, google)
   try {
@@ -1641,12 +1640,11 @@ test("Drive quota/day cap and full-file checksum fail closed without altering sa
     assert.equal((await f.call("/api/uploads", "POST", await f.meta())).status, 409)
     assert.equal(google.sessions.size, 0)
     google.quotaRemaining = 1024 ** 3
+    // There is no daily count limit; the counter only feeds the dashboard.
     const key = `drive-new:${Math.floor(f.now / 86400000)}`
-    f.db.prepare("INSERT INTO usage(key,hits,expires) VALUES(?,?,?)").run(key, driveDailyUploads, f.now + 86400000)
-    assert.equal((await f.call("/api/uploads", "POST", await f.meta())).status, 429)
-    assert.equal(google.sessions.size, 0)
-    f.db.prepare("DELETE FROM usage WHERE key=?").run(key)
+    f.db.prepare("INSERT INTO usage(key,hits,expires) VALUES(?,1000,?)").run(key, f.now + 86400000)
     const { id } = await f.begin()
+    assert.equal(f.db.prepare("SELECT hits FROM usage WHERE key=?").get(key)!.hits, 1001)
     f.db
       .prepare("UPDATE drive_uploads SET expected_sha256=? WHERE object_id=?")
       .run("0".repeat(64), id)
