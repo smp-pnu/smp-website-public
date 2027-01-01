@@ -8,7 +8,7 @@ export type DashboardData = {
   originals: { count: number; driveBytes: number; databaseBytes: number; retainedBytes: number; legacyReports: number; staging: number }
   files: { name: string; bytes: number; provider: string; retained: number }[]
   jobs: { pending: number; failed: number; cleanup: number; cleanupFailed: number }
-  daily: { requests: number; requestsLimit: number; uploads: number; uploadsLimit: number; ai: number; aiLimit: number; resetsAt: number }
+  daily: { requests: number; requestsLimit: number; uploads: number; ai: number; aiLimit: number; resetsAt: number }
 }
 export type DriveCapacity = {
   connected: boolean; email: string | null; folderUrl: string | null

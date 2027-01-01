@@ -4,7 +4,6 @@ import type { ObjectRow } from "../store"
 import type { ReportFile } from "../report-versions"
 import { chunkBytes } from "../protocol"
 import { DriveConnection, validFileId } from "./connection"
-import { driveDailyUploads } from "../operation-limits"
 
 type Upload = {
   object_id: string
@@ -106,15 +105,14 @@ export class DriveUploads {
         const quota = await this.connection.quota()
         if (quota.remaining < row.pdf_bytes + 64 * 1024 * 1024)
           throw new HttpError(409, "Drive 여유 공간이 부족합니다. 64MB 이상의 여유를 확보해 주세요.")
+        // Counted for the dashboard only. Drive's free space above is the limit.
         const day = Math.floor(this.now / 86400000)
-        const budget = await this.db
+        await this.db
           .prepare(
-            "INSERT INTO usage(key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits",
+            "INSERT INTO usage(key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1",
           )
-          .bind(`drive-new:${day}`, (day + 1) * 86400000, driveDailyUploads)
-          .first()
-        if (!budget)
-          throw new HttpError(429, `Drive 새 원본 저장은 하루 ${driveDailyUploads}개까지 할 수 있습니다. 오전 9시 이후 이어서 진행해 주세요.`)
+          .bind(`drive-new:${day}`, (day + 1) * 86400000)
+          .run()
         const ids = await this.connection.request<{ ids: string[] }>(
           "/files/generateIds?count=1&space=drive&type=files",
         )

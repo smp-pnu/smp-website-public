@@ -3,7 +3,6 @@ import type { LegacyReport } from '../cms/legacy-reports'
 import type { ContentItem } from '../lib/content-model'
 import { emptyFields, reportCategories, type Assets, type Draft, type Fields, type ReportCategory } from './model'
 
-export const legacyBatch = 20
 export type MoveSteps = {
   download(id: string): Promise<Blob>
   prepare(file: File): Promise<{ hash: string; pages: number; cover: Blob }>

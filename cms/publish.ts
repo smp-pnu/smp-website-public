@@ -22,8 +22,6 @@ import {
   prepareApprovedPdf,
 } from "../admin-publisher/assets";
 import { chunkBytes, fileIdentity } from "../admin-cloud/protocol";
-import { spend } from "../free/server/budget";
-import { Busy } from "../free/server/types";
 import {sourceKey} from '../lib/report-source-key';
 import {reportShareKey} from '../lib/report-share-image';
 import type {Cover} from '../free/jobs/prepare';
@@ -134,7 +132,7 @@ export async function publishCms(
     try {
       const p = await resolvePdfSource(env.CMS_DB, JSON.parse(job.payload));
       // Copy-only edits and re-publication reuse the approved PDF/reader assets.
-      // They neither download/render the PDF nor spend the daily PDF allowance.
+      // They neither download/render the PDF nor count toward the two per batch.
       // If the cached reader files are gone, the edition is prepared again.
       const cover=p.cover as Cover|null;
       // Uploads prepared before phone numbers and author roles were removed are prepared once more.
@@ -150,10 +148,7 @@ export async function publishCms(
         waiting.push(job);
         continue;
       }
-      if (!samePdf) {
-        prepared++;
-        await spend(env.CMS_DB, "cms-pdf-day", 20, 86400000);
-      }
+      if (!samePdf) prepared++;
       if (!samePdf && p.upload) {
         const root = path.resolve(
             ".smp-tools/cms-preparation",
@@ -187,16 +182,6 @@ export async function publishCms(
       if (!p.cover) throw Error("pdf_preparation_failed");
       complete.push({ job, p });
     } catch (error) {
-      if (error instanceof Busy) {
-        // The daily allowance is used up: wait for the reset, not a failed attempt.
-        await env.CMS_DB.prepare(
-          "UPDATE cms_jobs SET lease_until=0,attempts=attempts-1,next_at=? WHERE id=? AND revision=?",
-        )
-          .bind(Date.now() + error.seconds * 1000, job.id, job.revision)
-          .run();
-        console.warn(JSON.stringify({ cmsJob: job.id, deferred: "daily_limit" }));
-        continue;
-      }
       const code =
         error instanceof Error && isPublicationErrorCode(error.message)
           ? error.message

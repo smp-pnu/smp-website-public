@@ -101,7 +101,7 @@ export function CmsUpload({target,targetTitle,onBack,onStorage,onOpen,onImport,o
         <Upload size={30}/><h2>{target?'교체할 PDF를 선택하세요':'새 리포트 PDF를 선택하세요'}</h2>
         <p>이곳에 파일을 끌어놓거나 아래 버튼을 누르세요.</p>
         <button className="primary" disabled={busy||checking||!connected||!!error} onClick={()=>input.current?.click()}>PDF 파일 선택</button>
-        <p className="field-help">파일당 32MB · {target?'한 번에 1개':'한 번에 최대 5개'} · 새 원본 하루 20개</p>
+        <p className="field-help">파일당 32MB · {target?'한 번에 1개':'한 번에 최대 5개'}</p>
       </section>
       {!target&&<section className="upload-pending"><header><h2 ref={listTitle} tabIndex={-1}>등록을 마치지 않은 PDF <small>{lab.loading?<InlineLoading>확인 중</InlineLoading>:`${pending.length}개`}</small></h2><button disabled={busy} onClick={()=>{void lab.refresh().catch(e=>setError(e.message));setTick(n=>n+1)}}><RefreshCw size={15}/>새로고침</button></header>
         <p className="field-help">업로드 후 검토를 마치지 않은 파일만 표시합니다. 기존 리포트 전체는 ‘리포트’ 메뉴에서 관리합니다.</p>
