@@ -58,10 +58,16 @@ test('Old Drive reports move to private uploads and queue in one action', async 
   expect((await page.request.post('/__qa/legacy-reports', { headers: { 'X-SMP-QA': 'local-only' } })).ok()).toBe(true)
   await page.goto('/#upload')
   await page.getByText('예전 Drive 리포트 한 번에 옮기기 · 3개').click()
+  // A Worker stopped mid-transfer answers with an HTML page; the move continues by itself.
+  let stopped = 0
+  await page.route('**/api/uploads/*/pdf/0', route => stopped++ === 0 ? route.fulfill({ status: 503, contentType: 'text/html', body: '<html>' }) : route.fallback())
   await page.getByRole('button', { name: '선택한 3개 옮기고 게시' }).click()
+  // A hidden tab gets no animation frames, and PDF covers must not wait for them.
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0 })
   await page.getByRole('alertdialog').getByRole('button', { name: '3개 옮기기' }).click()
   await expect(page.getByText('2개를 옮기고 게시를 요청했습니다.')).toBeVisible({ timeout: 45_000 })
   await expect(page.getByText(/\[QA 3\].*내려받지 못했습니다/)).toBeVisible()
+  expect(stopped).toBe(3)
   // Only the failed report stays selected, so the same button retries it.
   await expect(page.getByRole('button', { name: '선택한 1개 옮기고 게시' })).toBeEnabled()
   await expect(page.getByRole('checkbox', { name: /\[QA 1\].*게시 준비 중/ })).toBeDisabled()

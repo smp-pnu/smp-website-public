@@ -8,6 +8,33 @@ export class ApiConnectionError extends Error {
 export class ApiResponseError extends Error {
   constructor(message:string, readonly status:number) { super(message); this.name="ApiResponseError" }
 }
+// A dropped connection, or a Worker stopped before it could answer, says nothing
+// about the request itself. Answers such as 4xx and 502 are final.
+export const interrupted = (error: unknown) => error instanceof ApiConnectionError || error instanceof TypeError
+  || (error instanceof ApiResponseError && error.status >= 500 && error.status !== 502)
+const retryDelays = [1, 3, 8, 20, 40, 60].map(seconds => seconds * 1000)
+function pause(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal?.throwIfAborted()
+    const abort = () => { clearTimeout(timer); reject(signal?.reason) }
+    const timer = setTimeout(() => { signal?.removeEventListener("abort", abort); resolve() }, ms)
+    signal?.addEventListener("abort", abort, { once: true })
+  })
+}
+// Only for requests the server treats as the same one when they arrive twice.
+// The waits outlast a transfer lease left by a request that was cut off.
+export async function retrying<T>(run: () => Promise<T>, options: { signal?: AbortSignal; waiting?: (attempt: number, total: number) => void; attempts?: number } = {}): Promise<T> {
+  const { signal, waiting, attempts = retryDelays.length } = options
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted()
+    try { return await run() } catch (error) {
+      signal?.throwIfAborted()
+      if (attempt >= attempts || !interrupted(error)) throw error
+      waiting?.(attempt + 1, attempts)
+      await pause(retryDelays[attempt], signal)
+    }
+  }
+}
 export async function api(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers)
   if (options.method && options.method !== "GET") headers.set("X-CSRF-Token", csrf)

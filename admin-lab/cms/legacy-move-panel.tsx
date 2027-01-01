@@ -5,30 +5,43 @@ import { insertDraft, mutateDraft } from '../cloud-storage'
 import { useConfirmation } from '../confirm'
 import { legacyBatch, moveLegacyReports, type MoveResult, type MoveSteps } from '../legacy-move'
 import { analyzePdf, fingerprint } from '../pdf'
-import { api } from '../server-storage'
+import { api, retrying } from '../server-storage'
 import { InlineLoading } from '../ui/loading'
 import { request } from './api'
 
 const labels: Record<LegacyStage, string> = { move: '', publish: 'PDF 옮김 · 게시 필요', edited: '게시하지 않은 수정이 있음', pending: '게시 준비 중', failed: '게시 준비 실패 · 리포트에서 확인' }
 const selectable = (r: LegacyReport) => r.stage === 'move' || r.stage === 'publish'
 const steps: MoveSteps = {
-  async download(id) {
+  download: id => retrying(async () => {
     const response = await api(`/cms/entry/${id}/legacy-pdf`)
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
       return await Promise.race([response.blob(), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('예전 PDF를 3분 안에 내려받지 못했습니다. 다시 시도해 주세요.')), 180_000) })])
     } finally { clearTimeout(timer) }
-  },
+  }),
   async prepare(file) {
     const signal = new AbortController().signal, { bytes, hash } = await fingerprint(file, signal)
     const { pages, cover } = await analyzePdf(file.name, bytes, signal, () => {})
     return { hash, pages, cover }
   },
   upload: (draft, assets, progress) => insertDraft(draft, assets, undefined, progress),
-  approveUpload: draft => mutateDraft(draft.id, draft.revision, { type: 'approve', reviewed: true }),
-  entry: id => request<Entry>(`/entry/${id}`),
-  attach: (id, target) => request<Entry>('/import-upload', 'POST', { id, target }),
-  publish: (id, revision) => request<Entry>(`/entry/${id}/approve`, 'POST', { revision }),
+  approveUpload: draft => retrying(() => mutateDraft(draft.id, draft.revision, { type: 'approve', reviewed: true })),
+  entry: id => retrying(() => request<Entry>(`/entry/${id}`)),
+  attach: (id, target) => retrying(() => request<Entry>('/import-upload', 'POST', { id, target })),
+  publish: (id, revision) => retrying(() => request<Entry>(`/entry/${id}/approve`, 'POST', { revision })),
+}
+
+// Keeps the screen on while this tab is in front. The browser drops the lock when
+// the tab is hidden, so take it again on return. Moving works without it too.
+function keepAwake() {
+  let lock: WakeLockSentinel | undefined, done = false
+  const take = () => {
+    if (!done && document.visibilityState === 'visible') void navigator.wakeLock?.request('screen')
+      .then(next => { if (done) void next.release(); else lock = next }).catch(() => {})
+  }
+  take()
+  document.addEventListener('visibilitychange', take)
+  return () => { done = true; document.removeEventListener('visibilitychange', take); void lock?.release().catch(() => {}) }
 }
 
 export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolean; onBusy: (busy: boolean) => void; onDone: () => void }) {
@@ -49,15 +62,16 @@ export function LegacyMovePanel({ disabled, onBusy, onDone }: { disabled: boolea
   const move = async () => {
     if (running.current || !targets.length) return
     running.current = true
+    let release = () => {}
     try {
-      if (!await confirm('예전 Drive PDF를 비공개 저장소로 옮기고 다시 게시합니다. 제목·날짜·순서와 페이지 주소는 그대로이고, 게시용 PDF에서는 휴대전화 번호를 지웁니다. 준비가 끝날 때까지는 지금 공개본이 유지됩니다. 끝날 때까지 이 창을 닫지 마세요.',
+      if (!await confirm('예전 Drive PDF를 비공개 저장소로 옮기고 다시 게시합니다. 제목·날짜·순서와 페이지 주소는 그대로이고, 게시용 PDF에서는 휴대전화 번호를 지웁니다. 준비가 끝날 때까지는 지금 공개본이 유지됩니다. 끝날 때까지 이 창을 닫거나 노트북을 덮지 마세요.',
         { title: `${targets.length}개를 옮기고 게시할까요?`, acceptLabel: `${targets.length}개 옮기기`, preview: targets.map(r => r.item.title).join('\n'), previewLabel: '옮길 리포트 목록' })) return
-      stop.current = false; setStopping(false); setResult(null); onBusy(true)
+      stop.current = false; setStopping(false); setResult(null); onBusy(true); release = keepAwake()
       const done = await moveLegacyReports(targets, steps, (index, step) => setProgress(`${index + 1}/${targets.length} · ${targets[index].item.title} · ${step}`), () => stop.current)
       setResult(done)
       await load([...done.failures.map(f => f.id), ...done.remaining])
       onDone()
-    } finally { running.current = false; setProgress(''); onBusy(false) }
+    } finally { release(); running.current = false; setProgress(''); onBusy(false) }
   }
   return <section className="upload-pending legacy-move"><details>
     <summary>예전 Drive 리포트 한 번에 옮기기 · {data.reports.length}개</summary>
